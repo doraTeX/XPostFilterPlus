@@ -116,3 +116,8 @@ it('キャッシュキー計算中の設定変更でも古い入力を新世代�
  const pending=controller.decide(post,'p');await vi.waitFor(()=>expect(waiting).toBe(true));await controller.clear();release();
  expect(await pending).toMatchObject({stale:true});expect(transport).not.toHaveBeenCalled();
 });
+it('予算を使い切ったタブの共有待ちでも別タブの予算で問い合わせできる',async()=>{
+ const {controller,data,transport}=setup();data[SETTINGS].aiRequestLimit=1;await controller.decide({...post,text:'先に予算を使う'},'pageA');
+ const [limited,fresh]=await Promise.all([controller.decide(post,'pageA'),controller.decide({...post,id:'456'},'pageB')]);
+ expect(limited.limited).toBe(true);expect(fresh).toMatchObject({scores:[.94],attempted:true});expect(fresh.limited).not.toBe(true);expect(transport).toHaveBeenCalledTimes(2);
+});

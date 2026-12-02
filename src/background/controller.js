@@ -82,7 +82,7 @@ export class Controller{
   const valid=entry=>entry&&(entry.skipped||Array.isArray(entry.scores)&&entry.scores.length===config.aiConditions.length&&entry.scores.every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1));
   if(generation!==this.generation)return {stale:true};
   const inflightKey=generation+':'+key;
-  if(this.inflight.has(inflightKey))return this.inflight.get(inflightKey).then(value=>({...value,shared:true,attempted:false,elapsedMs:null}),error=>{throw Object.assign(Error(error.message),error,{shared:true,attempted:false,elapsedMs:null});});
+  if(this.inflight.has(inflightKey))return this.inflight.get(inflightKey).then(value=>value.limited?this.decide(post,page):({...value,shared:true,attempted:false,elapsedMs:null}),error=>{throw Object.assign(Error(error.message),error,{shared:true,attempted:false,elapsedMs:null});});
   // Register before any storage lookup: a fast first response must not race a
   // second caller that is still reading the legacy cache.
   const run=(async()=>{
