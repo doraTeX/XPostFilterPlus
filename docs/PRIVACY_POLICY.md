@@ -1,12 +1,12 @@
 # X Post Filter Plus privacy policy
 
-The extension reads displayed post text, post identifiers, and author account handles to track posts on X. Author handles are used for profile links in decision reports and are not added to AI requests. Keyword matching takes place on your device.
+The extension reads displayed post text, post identifiers, and author account IDs and display names to track and filter posts on X. Author metadata is used for local author filtering and profile links in decision reports, and is not added to AI requests. Keyword and author matching take place on your device.
 
 When AI classification is enabled, post text and your classification conditions are sent to the selected provider: TypeSafe AI, OpenAI, or Cloudflare. Text includes any names or URLs present in the post. Requests use the API key or token you supplied for that provider. Provider terms govern their handling, retention, and fees.
 
 The extension does not send data to developer-operated servers, advertising services, or analytics services.
 
-Keywords, AI conditions, provider settings, API keys, up to 10 previous settings, and decision caches are stored in Chrome's local extension storage. Chrome sync is on by default when no sync preference has been saved; existing on/off preferences are preserved. While enabled, keywords, classification conditions, and display settings are also stored in Chrome sync for your Google account. You can turn it off in the extension settings. API keys and caches are excluded from sync, JSON exports, and settings history.
+Keywords, author-filter account IDs and display names, each display name’s matching mode, AI conditions, provider settings, API keys, up to 10 previous settings, and decision caches are stored in Chrome's local extension storage. Chrome sync is on by default when no sync preference has been saved; existing on/off preferences are preserved. While enabled, keywords, author-filter rules, classification conditions, and display settings are also stored in Chrome sync for your Google account. You can turn it off in the extension settings. API keys and caches are excluded from sync, JSON exports, and settings history.
 
 API keys remain in the background and trusted extension settings frame in the dialog (or the standalone options page); they are not returned to X content scripts. Decision caches contain hashes of inputs and decision scores rather than post text. Cache entries are valid for 7 days, with up to 2,000 entries and a storage limit of approximately 2 MB. Temporary failure records expire after 10 minutes.
 
@@ -18,7 +18,7 @@ Decision details shown in a separate extension tab are held temporarily in exten
 
 | Permission | Purpose |
 | --- | --- |
-| `storage` | Store keywords, AI conditions, display settings, provider configuration, credentials, decision caches, and settings history. Use Chrome sync for settings only when enabled. Credentials, provider configuration, and caches are not synced. |
+| `storage` | Store keywords, author-filter rules, AI conditions, display settings, provider configuration, credentials, decision caches, and settings history. Use Chrome sync for settings only when enabled. Credentials, provider configuration, and caches are not synced. |
 | `alarms` | Retry failed Chrome sync writes and check settings periodically while sync is enabled. The alarm can wake the extension's service worker to resume this work. |
 | `https://x.com/*`, `https://twitter.com/*` | Read displayed posts, apply filtering, and show the count chip and settings controls on these sites. |
 | `https://api.typesafe.ai/*` (optional) | Send post text and classification conditions to Jev and receive decisions, after the user grants connection permission. |
