@@ -59,7 +59,7 @@ export class Controller{
  /** @template T @param {()=>Promise<T>} fn @returns {Promise<T>} */
  async settingsTransaction(fn){return this.serial(async()=>{const before=JSON.stringify(await this.settings());try{return await fn();}finally{if(before!==JSON.stringify(await this.settings())){this.generation++;this.pages.clear();}}});}
  async invalidate(){return this.serial(async()=>{this.generation++;this.pages.clear();});}
- async cacheRead(key){const entry=((await this.store.get(CACHE))[CACHE]||{})[key];return entry&&entry.time<=Date.now()+60000&&Date.now()-entry.time<(entry.skipped?600000:TTL)?entry:null;}
+ async cacheRead(key,cache=undefined){const entry=(cache??((await this.store.get(CACHE))[CACHE]||{}))[key];return entry&&entry.time<=Date.now()+60000&&Date.now()-entry.time<(entry.skipped?600000:TTL)?entry:null;}
  async cacheWrite(key,entry,generation,replaces=null){return this.serial(async()=>{
   if(generation!==this.generation)return;
   const all=(await this.store.get(CACHE))[CACHE]||{};all[key]=entry;if(replaces)delete all[replaces];
@@ -86,9 +86,10 @@ export class Controller{
   // Register before any storage lookup: a fast first response must not race a
   // second caller that is still reading the legacy cache.
   const run=(async()=>{
-   let cached=await this.cacheRead(key);
+   const cache=(await this.store.get(CACHE))[CACHE]||{};
+   let cached=await this.cacheRead(key,cache);
    if(!valid(cached)){
-    const legacyKey=await this.hash(JSON.stringify([2,identity,post.id,post.text,questions])),legacy=await this.cacheRead(legacyKey);
+    const legacyKey=await this.hash(JSON.stringify([2,identity,post.id,post.text,questions])),legacy=await this.cacheRead(legacyKey,cache);
     if(valid(legacy)){cached=legacy;await this.cacheWrite(key,legacy,generation,legacyKey);}
    }
    if(generation!==this.generation)return {stale:true};

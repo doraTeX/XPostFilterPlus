@@ -121,3 +121,8 @@ it('予算を使い切ったタブの共有待ちでも別タブの予算で問�
  const [limited,fresh]=await Promise.all([controller.decide(post,'pageA'),controller.decide({...post,id:'456'},'pageB')]);
  expect(limited.limited).toBe(true);expect(fresh).toMatchObject({scores:[.94],attempted:true});expect(fresh.limited).not.toBe(true);expect(transport).toHaveBeenCalledTimes(2);
 });
+it('キャッシュミス時も新旧キーの検索で保存済みキャッシュを1回だけ読む',async()=>{
+ const {controller,transport}=setup();const reads=vi.spyOn(controller.store,'get');await controller.decide(post,'p');
+ // One lookup snapshot, plus the serialized merge performed by cacheWrite.
+ expect(reads.mock.calls.filter(([key])=>key===CACHE)).toHaveLength(2);expect(transport).toHaveBeenCalledTimes(1);
+});
