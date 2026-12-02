@@ -274,7 +274,7 @@
     "message": "重複整理は下の照合設定に従います。最初の表記を残し、大文字・小文字の扱いや除外率が異なる行は残します。"
   },
   "m_eec2bed999da": {
-    "message": "照合と表示"
+    "message": "キーワードの照合"
   },
   "m_13f042d6c756": {
     "message": "ポストの除外を有効にする"
@@ -988,7 +988,7 @@
     "message": "X Post Filter Plus"
   },
   "extDescription": {
-    "message": "X（旧Twitter）のポストをキーワードやAIの意味判定で非表示にする非公式拡張です。Jev、OpenAI Decisions、Cloudflare Clef対応。"
+    "message": "X（旧Twitter）のポストをキーワード・投稿者・AIで非表示にする非公式拡張です。Jev、OpenAI Decisions、Cloudflare Clef対応。"
   },
   "actionTitle": {
     "message": "X Post Filter Plus 設定"
@@ -1375,5 +1375,149 @@
         "content": "$1"
       }
     }
+  },
+  "authorFilterHeading": {
+    "message": "投稿者による非表示"
+  },
+  "authorFilterHelp": {
+    "message": "登録したIDまたは表示名のどれかに一致すると、投稿者のポストを非表示にします。AI判定の設定に関係なく動作します。"
+  },
+  "accountIdsLabel": {
+    "message": "非表示にするアカウントID"
+  },
+  "accountIdsPlaceholder": {
+    "message": "例：@example_user\n@another_user"
+  },
+  "accountIdsHelp": {
+    "message": "1行に1つ入力。@は省略できます。大文字・小文字を区別せず、ID全体が一致した場合に非表示にします。"
+  },
+  "displayNamesLabel": {
+    "message": "非表示にするユーザー表示名"
+  },
+  "displayNamesPlaceholder": {
+    "message": "例：プレゼント企画\n公式サポート"
+  },
+  "displayNamesHelp": {
+    "message": "表示名ごとに一致方式を選択します。大文字・小文字、空白、記号を区別します。"
+  },
+  "displayNameMatchLabel": {
+    "message": "表示名の照合方式"
+  },
+  "displayNamePartial": {
+    "message": "部分一致"
+  },
+  "displayNameExact": {
+    "message": "完全一致"
+  },
+  "accountIdsInvalid": {
+    "message": "アカウントIDは@に続く英数字・アンダースコアで入力してください。"
+  },
+  "displayNameMatchInvalid": {
+    "message": "表示名の照合方式が不正です。"
+  },
+  "accountFilterTag": {
+    "message": "ID: @$value$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "displayNameFilterTag": {
+    "message": "表示名: $value$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "authorSourceAccount": {
+    "message": "アカウントID"
+  },
+  "authorSourceName": {
+    "message": "ユーザー表示名"
+  },
+  "authorFilteredAccount": {
+    "message": "アカウントIDの一致で除外"
+  },
+  "authorFilteredName": {
+    "message": "ユーザー表示名の一致で除外"
+  },
+  "authorMatchedVisible": {
+    "message": "投稿者の条件に一致（通常表示）"
+  },
+  "aiUnusedAuthor": {
+    "message": "不使用（投稿者による除外）"
+  },
+  "aiUnusedNoText": {
+    "message": "不使用（ポスト本文なし）"
+  },
+  "noPostText": {
+    "message": "ポスト本文なし（AI判定の対象外）"
+  },
+  "filterAuthor": {
+    "message": "投稿者による除外"
+  },
+  "guideAuthor": {
+    "message": "アカウントIDまたはユーザー表示名に一致して除外されたポスト"
+  },
+  "authorHiddenCount": {
+    "message": "投稿者による除外数"
+  },
+  "displayNameColumn": {
+    "message": "表示名"
+  },
+  "displayNameMatchColumn": {
+    "message": "一致方式"
+  },
+  "displayNamePlaceholder": {
+    "message": "非表示にする表示名"
+  },
+  "displayNameAdd": {
+    "message": "＋ 表示名を追加"
+  },
+  "displayNameDelete": {
+    "message": "削除"
+  },
+  "displayNameRowName": {
+    "message": "表示名 $number$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "displayNameRowMatch": {
+    "message": "表示名 $number$ の一致方式",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "displayNameRowDelete": {
+    "message": "表示名 $number$ を削除",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "displayNameRuleLabel": {
+    "message": "$name$（$match$）",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "match": {
+        "content": "$2"
+      }
+    }
+  },
+  "generalDisplayHeading": {
+    "message": "全体の動作・表示"
+  },
+  "postContentHeading": {
+    "message": "ポスト内容による非表示"
   }
 }

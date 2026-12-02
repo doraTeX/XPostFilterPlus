@@ -1,3 +1,4 @@
+import {displayNameReason} from '../src/shared/author-rules';
 import {afterEach,it,expect,vi} from 'vitest';
 import {start} from '../src/content/engine.js';
 import {defaults} from '../src/shared/settings';
@@ -14,6 +15,46 @@ function mock(rows=['セール'],ai=false,decide:()=>Promise<any>=async()=>({sco
  return {api,state};
 }
 async function settle(){for(let i=0;i<30;i++)await Promise.resolve();}
+function authorHeader(name='宣伝アカウント',handle='a'){
+ const article=document.querySelector('article')!,header=document.createElement('div');header.dataset.testid='User-Name';
+ const link=document.createElement('a');link.href='/'+handle;link.textContent=name;header.append(link);article.prepend(header);return link;
+}
+it.each(['/home','/i/lists/123','/search?q=word','/writer','/writer/status/123'])('%sでアカウントIDによる除外をAI接続なしで実行する',async path=>{
+ history.replaceState({},'',path);const cell=fixture('普通の本文'),{api,state}=mock([],true);state.settings.accountIds=['a'];state.ai.ready=false;authorHeader();
+ engine=await start(api);await settle();expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);expect(api.call.mock.calls.some(c=>c[0]==='DECIDE')).toBe(false);
+ const report=engine.snapshot();expect(report.summary).toMatchObject({author:1,keyword:0,aiHidden:0,pending:0});expect(report.rows[0]).toMatchObject({authorName:'宣伝アカウント',condition:'@a',authorMatch:'account',kind:'author-excluded-row',provider:'',score:null,threshold:null,elapsedMs:null});
+ const root=document.createElement('div');fillReport(root,report.rows);expect(root.textContent).toContain('不使用（投稿者による除外）');
+});
+it('表示名を部分一致で非表示にし、完全一致への変更と表示名変更を反映する',async()=>{
+ const cell=fixture('普通の本文'),{api,state}=mock([],false);state.settings.displayNameRules=[{name:'宣伝',match:'partial'}];const name=authorHeader('宣伝の公式アカウント');
+ engine=await start(api);expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);state.settings.displayNameRules[0].match='exact';await engine.refresh();expect(cell.hasAttribute('data-xpf-hidden')).toBe(false);
+ name.textContent='宣伝';engine.scan();expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);expect(engine.snapshot().rows).toHaveLength(1);expect(engine.snapshot().rows[0].source).toBe('ユーザー表示名');
+});
+it('IDと表示名のタグを個別解除・再開でき、本文のキーワードへも引き継ぐ',async()=>{
+ const cell=fixture(),{api,state}=mock(['セール'],false);state.settings.accountIds=['a'];state.settings.displayNameRules=[{name:'宣伝',match:'partial'}];authorHeader();engine=await start(api);
+ const tag=(reason:string)=>Array.from(engine!.root.querySelectorAll<HTMLButtonElement>('[data-reason]')).find(b=>b.dataset.reason===reason)!;
+ expect(tag('account: a').title).toContain('ID: @a');tag('account: a').click();expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);
+ tag(displayNameReason({name:'宣伝',match:'partial'})).click();expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);expect(engine.snapshot().rows[0].keyword).toBe(true);
+ tag('keyword: セール').click();expect(cell.hasAttribute('data-xpf-hidden')).toBe(false);tag('account: a').click();expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);
+});
+it('全件一時表示・フィルターOFF中も投稿者条件の記録を保つ',async()=>{
+ const cell=fixture(),{api,state}=mock([],false);state.settings.accountIds=['a'];engine=await start(api);engine.pause();expect(cell.hasAttribute('data-xpf-hidden')).toBe(false);expect(engine.snapshot().rows[0]).toMatchObject({authorMatch:'account',kind:'other-row',provider:''});engine.pause();expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);
+ state.settings.enabled=false;await engine.refresh();expect(cell.hasAttribute('data-xpf-hidden')).toBe(false);expect(engine.snapshot().summary.author).toBe(0);
+});
+it('画像のみのポストを投稿者で除外し、非該当の空本文は未取得にしない',async()=>{
+ const cell=fixture(),{api,state}=mock([],true);state.settings.accountIds=['a'];document.querySelector('[data-testid="tweetText"]')!.remove();authorHeader();engine=await start(api);await settle();expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);expect(api.call.mock.calls.some(c=>c[0]==='DECIDE')).toBe(false);
+ state.settings.accountIds=[];await engine.refresh();expect(cell.hasAttribute('data-xpf-hidden')).toBe(false);expect(engine.snapshot().rows[0]).toMatchObject({kind:'other-row',aiUsage:'no-text'});expect(engine.snapshot().summary.pending).toBe(0);
+});
+it('引用元・本文中の表示名を投稿者と混同せず、セルの使い回しを再評価する',async()=>{
+ const cell=fixture('宣伝'),{api,state}=mock([],false);state.settings.displayNameRules=[{name:'宣伝',match:'partial'}];state.settings.accountIds=['a'];authorHeader('通常の投稿者');engine=await start(api);expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);
+ document.querySelector('a[href="/a/status/123"]')!.setAttribute('href','/b/status/456');document.querySelector('[data-testid="User-Name"] a')!.setAttribute('href','/b');engine.scan();expect(cell.hasAttribute('data-xpf-hidden')).toBe(false);
+});
+it('遅れて追加されたポストにも適用し、同じURLのタイムライン切り替えで一時解除を戻す',async()=>{
+ history.replaceState({},'','/home');fixture('普通の本文');document.body.insertAdjacentHTML('afterbegin','<main><div role="tablist"><button role="tab" aria-selected="true">おすすめ</button><button role="tab" aria-selected="false">フォロー中</button></div></main>');
+ const {api,state}=mock([],false);state.settings.accountIds=['b'];engine=await start(api);document.body.insertAdjacentHTML('beforeend','<div data-testid="cellInnerDiv" id="later"><article role="article"><div data-testid="User-Name"><a href="/b">追加された投稿者</a></div><a href="/b/status/456"><time>今</time></a><div data-testid="tweetText">追加本文</div></article></div>');engine.scan();
+ const cell=document.querySelector('#later')!;expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);Array.from(engine.root.querySelectorAll<HTMLButtonElement>('[data-reason]')).find(b=>b.dataset.reason==='account: b')!.click();expect(cell.hasAttribute('data-xpf-hidden')).toBe(false);
+ const tabs=document.querySelectorAll('[role="tab"]');tabs[0].setAttribute('aria-selected','false');tabs[1].setAttribute('aria-selected','true');engine.scan();expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);expect(engine.snapshot().summary.author).toBe(1);
+});
 it('投稿者を判定詳細に載せ、本文とIDだけを判定要求に渡す',async()=>{
  fixture('判定本文');const {api}=mock([],true);engine=await start(api);await settle();
  expect(engine.snapshot().rows[0].author).toBe('a');

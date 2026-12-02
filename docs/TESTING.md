@@ -2,7 +2,7 @@
 
 ## Automated checks
 
-The X extension has 270 passing tests covering extraction, DOM reuse, routing, temporary overrides, tooltip controls, spinner state, token accounting, provider requests, caches, key verification, error scopes, settings persistence, sync conflicts, bilingual UI, safe report rendering, and report filters.
+The X extension has 311 passing tests covering extraction, DOM reuse, routing, temporary overrides, tooltip controls, spinner state, token accounting, provider requests, caches, key verification, error scopes, settings persistence, sync conflicts, bilingual UI, safe report rendering, and report filters.
 
 `npm run check:i18n` verifies the English and Japanese catalogs and placeholders. `npm run build:extension` checks TypeScript and creates the unpacked extension. Packaging verifies manifest identity and scans for unintended local paths or unrelated endpoints.
 
@@ -152,3 +152,15 @@ All 268 tests across 19 files pass. Mocked tests cover Local/Cloud attribution b
 ## Version 0.1.1 — 2026-10-30
 
 The display name is X Post Filter Plus in both locales, settings, toolbar titles, guides and store copy. Both localized names and the manifest/package version are checked during packaging. Conflict choices now use separate cards, numbered adoption buttons and scrollable JSON with syntax highlighting. JSON rendering preserves the original text and renders HTML-like settings as text. All 270 tests across 20 files, bilingual resources, TypeScript, the extension build and ZIP packaging pass.
+
+## Author filters — 2026-12-02
+
+All 300 tests across 21 files pass, along with English/Japanese catalog checks and the extension build. Coverage includes canonical exact account IDs, partial/exact display names, matching options, independent operation while AI is off or unavailable, author-only extraction excluding quotes/cards, posts without text, per-rule overrides, pause/filter-off, delayed posts, DOM reuse and timeline-tab changes. Settings tests cover validation, loading legacy data, saving both locales, JSON import, history restoration and Chrome sync round trips. Reports distinguish author exclusion from keywords and AI and show author names; provider request tests confirm author-filter data is not added to AI requests. All network, Chrome sync and timeline checks in this run use mocks/DOM fixtures. Local browser access was unavailable in this chat, so live-X and visual browser verification were not performed. The loaded-extension build is updated in dist; reloading the unpacked extension and X page is required. The release version and published ZIP are unchanged.
+
+## Per-name matching and filtering groups — 2026-12-02
+
+All 311 tests across 22 files, 406 bilingual keys, TypeScript and the unpacked extension build pass. Display-name rules pair each name with its partial/exact mode. Tests cover mode-specific temporary overrides for the same name, row addition/removal, independent controls in both languages, no per-editor autosave notice, JSON/history/sync round trips, and migration from the previous list plus global mode. Editing while a save is pending and deleting a row both preserve the remaining names and modes. Explicit empty new-format rules clear old rules. DOM tests verify peer content/author groups, keyword options and AI inside content, and global enable/chip controls outside both. Display names use NFC text preserving case, spaces and symbols; keyword matching options do not apply. Local browser access remains unavailable, so this run does not claim live-X or visual verification. Reload the unpacked extension and X page to use the updated dist.
+
+## Preserve added display-name rows — 2026-12-02
+
+All 314 tests across 22 files and the unpacked extension build pass. A storage-notification regression test first reproduced added empty rows disappearing in both locales. Notifications now retain draft rows, their match choices and focus when saved display-name rules are unchanged; a separate test verifies changed rules received through sync still replace the displayed rules. This is automated DOM/mock verification, not live Chrome testing.

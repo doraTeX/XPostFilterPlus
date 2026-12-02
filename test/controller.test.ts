@@ -13,6 +13,10 @@ function setup(provider='jev',conditions=['宣伝']){
  const controller=new Controller(store,transport,permissions);
  return {controller,data,transport,permissions};
 }
+it('投稿者ID・表示名の除外条件をAIへの要求に追加しない',async()=>{
+ const {controller,data,transport}=setup();data[SETTINGS].accountIds=['secret_author'];data[SETTINGS].displayNameRules=[{name:'Secret display name',match:'exact'}];
+ await controller.decide({id:'123',text:'普通の判定本文'},'page');const body=transport.mock.calls[0][1].body;expect(body).not.toContain('secret_author');expect(body).not.toContain('Secret display name');expect(body).toContain('普通の判定本文');
+});
 const post={id:'123',text:'商品を購入してください'};
 it('指示文の言語が変わると別のキャッシュを使い、戻すと元の結果を使う',async()=>{
  const {controller,transport}=setup();

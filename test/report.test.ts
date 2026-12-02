@@ -1,6 +1,13 @@
 import {it,expect} from 'vitest';
 import {decisionTSV,fillReport,reportRecords,type DecisionRow} from '../src/shared/report';
 const row:DecisionRow={postId:'123',text:'<img src=x onerror=alert(1)>\t本文\n次行',condition:'除外',provider:'clef',model:'clef-flash',score:.9,threshold:.8,source:'API',display:'非表示',reason:'判定済み',elapsedMs:120};
+it.each(['ja','en'])('%sで投稿者除外を独立した区分として検索・集計し、AI不使用と表示する',lang=>{
+ document.documentElement.lang=lang;try{
+  const root=document.createElement('div'),author:DecisionRow={...row,author:'example',authorName:'Sample Name',authorMatch:'account',condition:'@example',provider:'',model:'',score:null,threshold:null,aiUsage:'off',kind:'author-excluded-row'};
+  document.body.append(root);fillReport(root,[author,{...row,kind:'other-row'}]);expect(root.querySelectorAll('.author-excluded-row')).toHaveLength(1);expect(root.querySelector('tbody tr td:nth-child(2) a')!.textContent).toBe('Sample Name @example');expect(root.textContent).toContain(lang==='ja'?'不使用（投稿者による除外）':'Not used (author filter)');
+  const input=root.querySelector<HTMLInputElement>('[data-filter="author-excluded-row"]')!;input.click();expect(root.querySelector<HTMLElement>('tr.author-excluded-row')!.hidden).toBe(true);expect(decisionTSV([author])).not.toContain('clef');
+ }finally{document.documentElement.lang='ja';}
+});
 it('2列目に投稿者のプロフィールリンクを表示し、TSVとConsoleにも含める',()=>{
  const root=document.createElement('div');const author={...row,author:'Actual_Author'};fillReport(root,[author,{...row,author:'javascript:alert(1)'}]);
  expect(root.querySelectorAll('th')[1].textContent).toBe('投稿者');const link=root.querySelector('tbody tr td:nth-child(2) a') as HTMLAnchorElement;

@@ -17,3 +17,12 @@ it('i/web形式のリンクでも本人のUser-Nameからアカウントを取�
  const a=make('<div data-testid="User-Name"><a href="/actual">投稿者</a></div><a href="/i/web/status/123"><time>今</time></a><div data-testid="tweetText">本文</div>');
  expect(extractPost(a)!.author).toBe('actual');a.querySelector('[data-testid="User-Name"] a')!.setAttribute('href','https://evil.example/actual');expect(extractPost(a)!.author).toBe('');
 });
+it('投稿者本人の表示名と絵文字を取得し、引用・リンクカードの名前を除外する',()=>{
+ const a=make('<div data-testid="User-Name"><a href="/actual"><span>実際の名前<img alt="☀️"></span></a><a href="/actual">@actual</a></div><a href="/actual/status/123"><time>今</time></a><div data-testid="tweetText">本文</div><div data-testid="quoteTweet"><div data-testid="User-Name"><a href="/quoted">引用元</a></div></div>');
+ expect(extractPost(a)).toMatchObject({author:'actual',authorName:'実際の名前☀️',text:'本文'});
+ a.querySelector('[data-testid="User-Name"]')!.remove();expect(extractPost(a)!.authorName).toBe('');
+});
+it('画像だけのポストも投稿者照合用に取り出し、読み込み中の空枠は除外する',()=>{
+ expect(extractPost(make('<div data-testid="User-Name"><a href="/actual">表示名</a></div><a href="/actual/status/123"><time>今</time></a><img alt="画像">'))).toMatchObject({id:'123',author:'actual',authorName:'表示名',text:''});
+ expect(extractPost(make('<div data-testid="User-Name"><a href="/actual">表示名</a></div>'))).toBeNull();
+});

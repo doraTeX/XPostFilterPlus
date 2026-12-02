@@ -5,11 +5,65 @@ import {defaults,validate} from '../src/shared/settings';
 let dashboard:Awaited<ReturnType<typeof mountDashboard>>|undefined;
 afterEach(()=>{dashboard?.dispose();dashboard=undefined;document.body.replaceChildren();vi.restoreAllMocks();});
 async function setup(){
+ let notify=()=>{};
  let state:any={settings:{...defaults,aiEnabled:true},local:{provider:'jev',profiles:{jev:{key:'saved-jev'},openai:{key:'saved-openai'},clef:{key:'saved-clef',accountId:'a'.repeat(32),model:'clef'}}},history:[],ai:{ready:true,stopped:false,blockedUntil:0}};
- const api={call:vi.fn(async(type:string,data?:any)=>{if(type==='SAVE'){state={...state,settings:validate(data.settings),local:structuredClone(data.local)};}if(type==='PERMISSION')return true;return structuredClone(state);})};
- const root=document.createElement('div');document.body.append(root);dashboard=await mountDashboard(root,api);return {root,api};
+ const api={call:vi.fn(async(type:string,data?:any)=>{if(type==='SAVE'){state={...state,settings:validate(data.settings),local:structuredClone(data.local)};}if(type==='PERMISSION')return true;return structuredClone(state);}),onChange:(fn:()=>void)=>{notify=fn;}};
+ const root=document.createElement('div');document.body.append(root);dashboard=await mountDashboard(root,api);return {root,api,notify:()=>notify()};
 }
 function click(root:HTMLElement,label:string){const button=Array.from(root.querySelectorAll('button')).find(b=>b.textContent===label);if(!button)throw Error(label);button.click();}
+it.each(['ja','en'])('%sで追加した空行と一致方式・フォーカスを保存後の通知で消さない',async lang=>{
+ document.documentElement.lang=lang;try{
+  const {root,api,notify}=await setup();
+  const name=root.querySelector<HTMLInputElement>('.display-name-row input')!;name.value='既存';name.dispatchEvent(new Event('input',{bubbles:true}));await dashboard!.save();
+  root.querySelector<HTMLButtonElement>('.display-name-add')!.click();root.querySelector<HTMLButtonElement>('.display-name-add')!.click();
+  const rows=Array.from(root.querySelectorAll('.display-name-row')),draft=rows[2].querySelector('input')!,mode=rows[2].querySelector('select')!;mode.value='exact';mode.dispatchEvent(new Event('change',{bubbles:true}));await dashboard!.save();
+  notify();await vi.waitFor(()=>expect(api.call).toHaveBeenCalledWith('GET'));for(let i=0;i<10;i++)await Promise.resolve();
+  expect(Array.from(root.querySelectorAll('.display-name-row'))).toEqual(rows);expect(document.activeElement).toBe(draft);expect(mode.value).toBe('exact');
+  draft.value='  追加  ';draft.dispatchEvent(new Event('input',{bubbles:true}));await dashboard!.save();notify();for(let i=0;i<10;i++)await Promise.resolve();
+  expect(root.querySelectorAll('.display-name-row')).toHaveLength(3);expect(document.activeElement).toBe(draft);expect(draft.value).toBe('  追加  ');
+  expect(api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].settings.displayNameRules).toEqual([{name:'既存',match:'partial'},{name:'追加',match:'exact'}]);
+ }finally{document.documentElement.lang='ja';}
+});
+it('同期で表示名の設定内容が変わった通知は画面へ反映する',async()=>{
+ const {root,api,notify}=await setup();root.querySelector<HTMLButtonElement>('.display-name-add')!.click();await dashboard!.save();
+ const original=api.call.getMockImplementation()!;api.call.mockImplementation(async(type,data)=>{const state=await original(type,data);return type==='GET'?{...state,settings:{...state.settings,displayNameRules:[{name:'同期された名前',match:'exact'}]}}:state;});
+ notify();await vi.waitFor(()=>expect(root.querySelector<HTMLInputElement>('.display-name-row input')!.value).toBe('同期された名前'));
+ expect(root.querySelectorAll('.display-name-row')).toHaveLength(1);expect(root.querySelector<HTMLSelectElement>('.display-name-row select')!.value).toBe('exact');
+});
+it('ポスト内容と投稿者を対等なグループに分け、照合設定とAIを内容側へまとめる',async()=>{
+ const {root}=await setup(),content=root.querySelector<HTMLElement>('.content-filter')!,author=root.querySelector<HTMLElement>('.author-filter')!,general=root.querySelector<HTMLElement>('.general-settings')!;
+ expect(content.parentElement).toBe(author.parentElement);expect(content.compareDocumentPosition(author)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(content.querySelector('summary')!.textContent).toBe('ポスト内容による非表示');expect(author.querySelector('summary')!.textContent).toBe('投稿者による非表示');expect(content.querySelector('.keyword-matching')).not.toBeNull();expect(content.querySelector('.ai-section')).not.toBeNull();expect(author.querySelector('.keyword-matching,.ai-section')).toBeNull();
+ expect(general.querySelector('[aria-label="ポストの除外を有効にする"]')).not.toBeNull();expect(general.querySelector('[aria-label="ページ上の「○件非表示中」チップを表示する"]')).not.toBeNull();
+ expect(root.querySelectorAll('[role="status"]')).not.toHaveLength(0);
+});
+it.each(['ja','en'])('%sでAIと独立した投稿者欄を表示し、ID・名前・照合方式を保存する',async lang=>{
+ document.documentElement.lang=lang;try{
+  const {root,api}=await setup(),author=root.querySelector<HTMLElement>('.author-filter')!;
+  const ai=root.querySelector<HTMLInputElement>(lang==='ja'?'[aria-label="AI判定を利用"]':'[aria-label="Use AI classification"]')!;ai.checked=false;ai.dispatchEvent(new Event('change',{bubbles:true}));
+  expect(author.closest('.ai-section')).toBeNull();expect(author.querySelector('textarea:disabled')).toBeNull();
+  const ids=author.querySelector('textarea')!,names=author.querySelector<HTMLInputElement>('.display-name-row input')!;ids.value='@Example\n@another';names.value='公式サポート';author.querySelector('select')!.value='exact';ids.dispatchEvent(new Event('input',{bubbles:true}));await dashboard!.save();
+  const saved=api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].settings;expect(saved).toMatchObject({aiEnabled:false,accountIds:['example','another'],displayNameRules:[{name:'公式サポート',match:'exact'}]});
+  expect(author.textContent).toContain(lang==='ja'?'完全一致':'Exact match');expect(author.querySelector('.display-name-editor')!.textContent).not.toContain(lang==='ja'?'自動保存':'automatically');expect(api.call.mock.calls.some(c=>c[0]==='DECIDE')).toBe(false);
+ }finally{document.documentElement.lang='ja';}
+});
+it('行の方式変更と削除を自動保存し、保存待ちの追加入力も失わない',async()=>{
+ const {root,api}=await setup(),original=api.call.getMockImplementation()!;let release!:()=>void,first=true;
+ api.call.mockImplementation(async(type,data)=>{if(type==='SAVE'&&first){first=false;await new Promise<void>(resolve=>release=resolve);}return original(type,data);});
+ const firstRow=root.querySelector('.display-name-row')!,name=firstRow.querySelector('input')!,mode=firstRow.querySelector('select')!;name.value='田中';mode.value='exact';name.dispatchEvent(new Event('input',{bubbles:true}));const closing=dashboard!.close();await vi.waitFor(()=>expect(release).toBeTypeOf('function'));
+ root.querySelector<HTMLButtonElement>('.display-name-add')!.click();const second=root.querySelectorAll('.display-name-row')[1].querySelector('input')!;second.value='速報';second.dispatchEvent(new Event('input',{bubbles:true}));release();await closing;
+ expect(api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].settings.displayNameRules).toEqual([{name:'田中',match:'exact'},{name:'速報',match:'partial'}]);
+ firstRow.querySelector('button')!.click();await vi.waitFor(()=>expect(api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].settings.displayNameRules).toEqual([{name:'速報',match:'partial'}]));
+});
+it('設定JSONから投稿者条件を読み込み、保存履歴からも復元する',async()=>{
+ const {root,api}=await setup(),original=api.call.getMockImplementation()!,old={...defaults,accountIds:['history_author'],displayNameRules:[{name:'履歴の表示名',match:'exact' as const}]};
+ api.call.mockImplementation(async(type,data)=>{const result=await original(type,data);return type==='GET'?{...result,history:[{time:Date.now(),settings:old}]}:result;});
+ const file=root.querySelector<HTMLInputElement>('input[type="file"]')!;Object.defineProperty(file,'files',{value:[{size:100,text:async()=>JSON.stringify({...old,accountIds:['@Imported']})}]});vi.spyOn(window,'confirm').mockReturnValue(true);
+ file.dispatchEvent(new Event('change'));await vi.waitFor(()=>expect(api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)?.[1].settings.accountIds).toEqual(['imported']));
+ // 同期・再表示のGETを経ず、履歴の取得を伴う読み込みで最新状態を使う。
+ const state=await api.call('GET');dashboard!.dispose();dashboard=await mountDashboard(root,{call:async(type,data)=>type==='GET'?state:api.call(type,data)});
+ click(root,'保存履歴から復元');click(root,'この履歴を復元');await vi.waitFor(()=>expect(api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)?.[1].settings.accountIds).toEqual(['history_author']));
+});
 it('接続先変更で保存済みの他社キーを混ぜず、非表示条件を保持する',async()=>{
  const {root,api}=await setup();const words=root.querySelector('textarea')!;words.value='キーワード';words.dispatchEvent(new Event('input',{bubbles:true}));
  const provider=root.querySelector('[aria-label="利用するAI"]') as HTMLSelectElement;provider.value='clef';provider.dispatchEvent(new Event('change',{bubbles:true}));await dashboard!.save();

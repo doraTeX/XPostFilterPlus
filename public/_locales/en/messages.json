@@ -274,7 +274,7 @@
     "message": "Cleanup follows the matching settings below. The first spelling is kept; lines with different case settings or exclusion rates are preserved."
   },
   "m_eec2bed999da": {
-    "message": "Matching and display"
+    "message": "Keyword matching"
   },
   "m_13f042d6c756": {
     "message": "Enable post filtering"
@@ -988,7 +988,7 @@
     "message": "X Post Filter Plus"
   },
   "extDescription": {
-    "message": "Unofficial extension to hide X (formerly Twitter) posts with keywords and AI. Supports Jev, OpenAI Decisions, and Cloudflare Clef."
+    "message": "Unofficial X (formerly Twitter) post filter: keywords, authors, and AI. Supports Jev, OpenAI Decisions, and Cloudflare Clef."
   },
   "actionTitle": {
     "message": "X Post Filter Plus settings"
@@ -1375,5 +1375,149 @@
         "content": "$1"
       }
     }
+  },
+  "authorFilterHeading": {
+    "message": "Hide by author"
+  },
+  "authorFilterHelp": {
+    "message": "Hide posts by authors matching any account ID or display name rule. Works independently of AI classification."
+  },
+  "accountIdsLabel": {
+    "message": "Account IDs to hide"
+  },
+  "accountIdsPlaceholder": {
+    "message": "Example: @example_user\n@another_user"
+  },
+  "accountIdsHelp": {
+    "message": "Enter one per line, with or without @. Matches the entire account ID, ignoring letter case."
+  },
+  "displayNamesLabel": {
+    "message": "Display names to hide"
+  },
+  "displayNamesPlaceholder": {
+    "message": "Example: Giveaway\nOfficial Support"
+  },
+  "displayNamesHelp": {
+    "message": "Choose a match type for each display name. Names are matched with case, spaces and symbols preserved."
+  },
+  "displayNameMatchLabel": {
+    "message": "Display name matching"
+  },
+  "displayNamePartial": {
+    "message": "Partial match"
+  },
+  "displayNameExact": {
+    "message": "Exact match"
+  },
+  "accountIdsInvalid": {
+    "message": "Enter account IDs using letters, numbers and underscores, optionally starting with @."
+  },
+  "displayNameMatchInvalid": {
+    "message": "Invalid display name matching mode."
+  },
+  "accountFilterTag": {
+    "message": "ID: @$value$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "displayNameFilterTag": {
+    "message": "Name: $value$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "authorSourceAccount": {
+    "message": "Account ID"
+  },
+  "authorSourceName": {
+    "message": "Display name"
+  },
+  "authorFilteredAccount": {
+    "message": "Hidden by matching account ID"
+  },
+  "authorFilteredName": {
+    "message": "Hidden by matching display name"
+  },
+  "authorMatchedVisible": {
+    "message": "Author filter matched (visible)"
+  },
+  "aiUnusedAuthor": {
+    "message": "Not used (author filter)"
+  },
+  "aiUnusedNoText": {
+    "message": "Not used (no post text)"
+  },
+  "noPostText": {
+    "message": "No post text (AI classification does not apply)"
+  },
+  "filterAuthor": {
+    "message": "Hidden by author"
+  },
+  "guideAuthor": {
+    "message": "Posts hidden by a matching account ID or display name"
+  },
+  "authorHiddenCount": {
+    "message": "Hidden by author"
+  },
+  "displayNameColumn": {
+    "message": "Display name"
+  },
+  "displayNameMatchColumn": {
+    "message": "Match type"
+  },
+  "displayNamePlaceholder": {
+    "message": "Display name to hide"
+  },
+  "displayNameAdd": {
+    "message": "＋ Add display name"
+  },
+  "displayNameDelete": {
+    "message": "Remove"
+  },
+  "displayNameRowName": {
+    "message": "Display name $number$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "displayNameRowMatch": {
+    "message": "Match type for display name $number$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "displayNameRowDelete": {
+    "message": "Remove display name $number$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "displayNameRuleLabel": {
+    "message": "$name$ ($match$)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "match": {
+        "content": "$2"
+      }
+    }
+  },
+  "generalDisplayHeading": {
+    "message": "General behavior and display"
+  },
+  "postContentHeading": {
+    "message": "Hide by post content"
   }
 }

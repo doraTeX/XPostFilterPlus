@@ -9,12 +9,16 @@ function account(href:string|null,permalink:boolean){
 }
 export function extractPost(article:Element){
  const texts=Array.from(article.querySelectorAll('[data-testid="tweetText"]')).filter(n=>n.closest(ARTICLE)===article&&!quoted(n,article));
- const text=texts.map(textOf).join('\n').trim();if(!text)return null;
+ const text=texts.map(textOf).join('\n').trim();
  const links=Array.from(article.querySelectorAll('a[href*="/status/"]')).filter(a=>!quoted(a,article)&&a.closest(ARTICLE)===article);
  const link=links.find(a=>a.querySelector('time'))||links[0];
  const match=/\/status\/(\d+)/.exec(link?.getAttribute('href')||'');
- const author=account(link?.getAttribute('href')||null,true)||Array.from(article.querySelectorAll('[data-testid="User-Name"] a[href]')).filter(a=>!quoted(a,article)&&a.closest(ARTICLE)===article).map(a=>account(a.getAttribute('href'),false)).find(Boolean)||'';
- return {id:match?.[1]||'text',author,text,identity:JSON.stringify([match?.[1]||'',text])};
+ const authorLinks=Array.from(article.querySelectorAll('[data-testid="User-Name"] a[href]')).filter(a=>!quoted(a,article)&&a.closest(ARTICLE)===article);
+ const author=account(link?.getAttribute('href')||null,true)||authorLinks.map(a=>account(a.getAttribute('href'),false)).find(Boolean)||'';
+ if(!text&&!match)return null;
+ const names=authorLinks.filter(a=>account(a.getAttribute('href'),false).toLowerCase()===author.toLowerCase()).map(textOf).map(s=>s.trim()).filter(Boolean);
+ const authorName=names.find(name=>name.toLowerCase()!=='@'+author.toLowerCase())||(names.length>1?names[0]:'')||'';
+ return {id:match?.[1]||'text',author,authorName,text,identity:JSON.stringify([match?.[1]||'',text])};
 }
 export function postContainer(article:Element){
  const cell=article.closest('[data-testid="cellInnerDiv"]');

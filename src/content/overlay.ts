@@ -1,4 +1,5 @@
 import {t} from '../shared/i18n';
+import {filterReasonLabel} from '../shared/author-rules';
 import {createPauseControl} from './pause-control.js';
 import {createHoverMenu} from './hover-menu.js';
 type Options={open:()=>void;pause:()=>void;release:(reason:string)=>void};
@@ -31,7 +32,7 @@ export function createOverlay(options:Options){
   wrap.hidden=!data.show&&!(data.running&&data.showProgress);busy.hidden=!data.show||!data.running||!!data.error;error.hidden=!!data.reloadRequired||!data.show||!data.error;error.title=data.error;error.setAttribute('aria-label',t('chipErrorTitle',[data.error]));progress.hidden=!data.running||!data.showProgress;progress.querySelector('.progress')!.textContent=data.progress;tip.style.top=data.running&&data.showProgress?`calc(100% + ${progress.offsetHeight}px)`:'100%';
   const signature=JSON.stringify([data.words,[...data.released],!!data.reloadRequired]);if(signature===previous)return;previous=signature;
   const existing=new Map(Array.from(words.querySelectorAll<HTMLButtonElement>('button')).map(b=>[b.dataset.reason!,b]));words.querySelector('.empty')?.remove();for(const [reason,b]of existing)if(!data.words.some(([r])=>r===reason))b.remove();
-  for(const [reason,count]of data.words){let b=existing.get(reason);if(!b){b=document.createElement('button');b.type='button';b.className='word';b.dataset.reason=reason;b.onclick=()=>options.release(reason);words.append(b);}const label=reason.startsWith('keyword: ')?reason.slice(9):reason,prefix=label.startsWith('AI: ')?'AI: ':'',chars=Array.from(label.slice(prefix.length)),short=prefix+(chars.length>8?chars.slice(0,6).join('')+'…':chars.join(''));b.textContent=`${short} (${count})`;b.disabled=!!data.reloadRequired;b.setAttribute('aria-pressed',String(data.released.has(reason)));b.title=label+' — '+(data.released.has(reason)?t('tagResume'):t('tagRelease'));b.setAttribute('aria-label',`${label} (${count})`);}
+  for(const [reason,count]of data.words){let b=existing.get(reason);if(!b){b=document.createElement('button');b.type='button';b.className='word';b.dataset.reason=reason;b.onclick=()=>options.release(reason);words.append(b);}const label=filterReasonLabel(reason),prefix=label.startsWith('AI: ')?'AI: ':'',chars=Array.from(label.slice(prefix.length)),short=prefix+(chars.length>8?chars.slice(0,6).join('')+'…':chars.join(''));b.textContent=`${short} (${count})`;b.disabled=!!data.reloadRequired;b.setAttribute('aria-pressed',String(data.released.has(reason)));b.title=label+' — '+(data.released.has(reason)?t('tagResume'):t('tagRelease'));b.setAttribute('aria-label',`${label} (${count})`);}
   if(!data.words.length){const empty=document.createElement('span');empty.className='empty';empty.textContent=t('noHiddenWords');words.append(empty);}
  }
  function setSettingsOpen(open:boolean){if(settingsOpen===open)return;settingsOpen=open;awaitInteraction=true;hoverMenu.dismiss();}
