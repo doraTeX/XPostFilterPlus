@@ -169,3 +169,13 @@ it.each(['ja','en'])('%sで競合のローカル・クラウドタグを付け�
   const cards=Array.from(root.querySelectorAll('.sync-conflict-card'));expect(cards).toHaveLength(2);expect(cards[0].querySelector('code')!.textContent).toContain('cloud');expect(cards[1].querySelector('code')!.textContent).toContain('local');expect(cards[1].querySelector<HTMLPreElement>('pre')!.tabIndex).toBe(0);expect(cards.map(card=>card.querySelector('button')!.textContent)).toEqual(lang==='ja'?['設定1を採用','設定2を採用']:['Use settings 1','Use settings 2']);cards[1].querySelector<HTMLButtonElement>('button')!.click();await vi.waitFor(()=>expect(api.call).toHaveBeenCalledWith('SYNC_RESOLVE',{doc:docs[1]}));
  }finally{document.documentElement.lang='ja';}
 });
+
+it.each(['ja','en'])('%sでSubQを選び、専用キーを保存して接続許可を要求できる',async lang=>{
+ document.documentElement.lang=lang;try{
+  const {root,api}=await setup(),provider=root.querySelector<HTMLSelectElement>(lang==='ja'?'[aria-label="利用するAI"]':'[aria-label="AI provider"]')!;
+  provider.value='subq';provider.dispatchEvent(new Event('change',{bubbles:true}));const key=root.querySelector<HTMLInputElement>(lang==='ja'?'[aria-label="SubQ APIキー"]':'[aria-label="SubQ API key"]')!;expect(key).not.toBeNull();expect(key.value).toBe('');key.value='subq-only';key.dispatchEvent(new Event('input',{bubbles:true}));await dashboard!.save();
+  const saved=api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].local;expect(saved.provider).toBe('subq');expect(saved.profiles.subq).toMatchObject({key:'subq-only',model:'subq-snap-1.2'});expect(saved.profiles.jev.key).toBe('saved-jev');
+  click(root,lang==='ja'?'この接続先への通信を許可':'Allow connections to this provider');await vi.waitFor(()=>expect(api.call).toHaveBeenCalledWith('PERMISSION',{provider:'subq'}));
+  provider.value='jev';provider.dispatchEvent(new Event('change',{bubbles:true}));await dashboard!.save();expect(api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].local.profiles.subq.key).toBe('subq-only');
+ }finally{document.documentElement.lang='ja';}
+});

@@ -988,7 +988,7 @@
     "message": "X Post Filter Plus"
   },
   "extDescription": {
-    "message": "X（旧Twitter）のポストをキーワード・投稿者・AIで非表示にする非公式拡張です。Jev、OpenAI Decisions、Cloudflare Clef対応。"
+    "message": "X（旧Twitter）のポストをキーワード・投稿者・AIで非表示にする非公式拡張です。Jev、OpenAI Decisions、Cloudflare Clef、SubQ Snap対応。"
   },
   "actionTitle": {
     "message": "X Post Filter Plus 設定"
@@ -1519,5 +1519,8 @@
   },
   "postContentHeading": {
     "message": "ポスト内容による非表示"
+  },
+  "subqApiKey": {
+    "message": "SubQ APIキー"
   }
 }

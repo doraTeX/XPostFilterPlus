@@ -2,7 +2,7 @@
 
 The extension reads displayed post text, post identifiers, and author account IDs and display names to track and filter posts on X. Author metadata is used for local author filtering and profile links in decision reports, and is not added to AI requests. Keyword and author matching take place on your device.
 
-When AI classification is enabled, post text and your classification conditions are sent to the selected provider: TypeSafe AI, OpenAI, or Cloudflare. Text includes any names or URLs present in the post. Requests use the API key or token you supplied for that provider. Provider terms govern their handling, retention, and fees.
+When AI classification is enabled, post text and your classification conditions are sent to the selected provider: TypeSafe AI, OpenAI, Cloudflare, or Subquadratic (SubQ Snap). Text includes any names or URLs present in the post. Requests use the API key or token you supplied for that provider. Provider terms govern their handling, retention, and fees.
 
 The extension does not send data to developer-operated servers, advertising services, or analytics services.
 
@@ -23,6 +23,7 @@ Decision details shown in a separate extension tab are held temporarily in exten
 | `https://x.com/*`, `https://twitter.com/*` | Read displayed posts, apply filtering, and show the count chip and settings controls on these sites. |
 | `https://api.typesafe.ai/*` (optional) | Send post text and classification conditions to Jev and receive decisions, after the user grants connection permission. |
 | `https://api.openai.com/*` (optional) | Send post text and classification conditions to OpenAI Decisions and receive decisions, after the user grants connection permission. |
+| `https://api.subq.ai/*` (optional) | Send post text and classification conditions to SubQ Snap and receive decisions, after the user grants connection permission. |
 | `https://api.cloudflare.com/*` (optional) | Send post text and classification conditions to Cloudflare Clef and receive decisions, after the user grants connection permission. |
 
 All executable JavaScript is bundled with the extension. AI responses are processed as JSON data; they are not executed as code.

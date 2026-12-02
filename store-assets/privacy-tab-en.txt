@@ -3,7 +3,7 @@ Chrome Web Store privacy tab — X Post Filter Plus
 Use these sections in the order shown in the dashboard. Paste only the text below each field heading, not the heading or these instructions. Each text field below is within 1,000 characters. Required and optional host permissions share ONE justification field. Data usage is a set of checkboxes, not a text field.
 
 [1] Single purpose description / 単一用途の説明
-Hide X posts based on keywords or author-filter rules entered by the user, or semantic conditions evaluated by an AI filtering option: Jev, OpenAI Decisions, or Cloudflare Clef.
+Hide X posts based on keywords or author-filter rules entered by the user, or semantic conditions evaluated by an AI filtering option: Jev, OpenAI Decisions, Cloudflare Clef, or SubQ Snap.
 
 [2] Justification for storage / storage が必要な理由
 Store exclusion keywords, author-filter rules, AI conditions, display settings, provider configuration, API keys or tokens, decision caches, and settings history in chrome.storage. Chrome sync is on by default and can be turned off. While enabled, synchronize keywords, author-filter rules, conditions, and display settings between Chrome profiles signed into the same Google account. Credentials, provider configuration, and caches are excluded from sync and settings exports.
@@ -18,6 +18,8 @@ The following AI hosts are optional and accessed only after the user chooses a p
 https://api.typesafe.ai/*: Jev, authenticated with the user's Jev API key.
 https://api.openai.com/*: OpenAI Decisions, authenticated with the user's OpenAI API key.
 https://api.cloudflare.com/*: Cloudflare Clef (clef or clef-flash), using the user's Cloudflare API token and account ID.
+
+https://api.subq.ai/*: SubQ Snap, authenticated with the user's SubQ API key.
 
 AI provider access is not required at installation.
 

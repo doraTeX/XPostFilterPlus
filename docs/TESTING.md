@@ -168,3 +168,7 @@ All 314 tests across 22 files and the unpacked extension build pass. A storage-n
 ## Version 0.2.0 — 2026-12-02
 
 All 314 tests across 22 files, 406 bilingual keys, TypeScript, both build targets and ZIP packaging pass. The ZIP manifest version and both localized names, referenced entry points/assets, archive integrity and SHA-256 were verified. Permissions remain storage and alarms, with the same host permission declarations. The user reported that the added-row fix worked in their installation. Live provider calls and a live multi-device Chrome sync test were not performed in this run. The release ZIP and unpacked dist are version 0.2.0.
+
+## SubQ Snap adapter — 2026-12-03
+
+All 338 tests across 23 files, 407 English/Japanese keys, TypeScript and the unpacked extension build pass. Fixtures cover the versioned subq-snap-1.2 Decisions contract, named noul answers and input-only usage, malformed responses, separate credentials and caches, no requests before permission, request verification, API-key editing in both locales, post hiding and report/TSV attribution. 401/402/403 stop processing; 429/503/529 follow retry handling. The built manifest declares api.subq.ai only as an optional host permission. This run uses mocks/DOM fixtures; no real SubQ request, billing or live Chrome validation was performed. Existing selections and released ZIPs are unchanged. Reload the unpacked extension and X page for the updated dist.

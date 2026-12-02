@@ -18,7 +18,7 @@ Enter one exclusion keyword per line. Settings save automatically and apply to a
 
 Settings group post-text keywords, keyword matching options and AI classification under **Hide by post content**, alongside a separate **Hide by author** group. General filtering and count-chip controls apply to both groups. Under **Hide by author**, enter account IDs one per line. IDs match exactly, ignoring case, with or without @. Add display names as individual rows, each with its own partial/exact selector and Remove button. Names preserve case, spaces and symbols; keyword matching options do not affect them. Matching any author rule hides the author’s posts, including posts without text. This filtering runs locally with AI off or unconfigured. Condition tags allow temporary overrides. Author rules and their individual match types are included in Chrome sync, JSON backups and settings history. Decision reports identify author filtering separately from keyword and AI filtering.
 
-For semantic filtering, enable **Use AI classification**, add exclusion conditions, select a provider, and enter its credentials. Supported providers are Jev, OpenAI Decisions, and Cloudflare Clef / Clef-flash. Grant Chrome's connection permission for the chosen provider. API fees follow your agreement with the provider.
+For semantic filtering, enable **Use AI classification**, add exclusion conditions, select a provider, and enter its credentials. Supported providers are Jev, OpenAI Decisions, Cloudflare Clef / Clef-flash, and SubQ Snap. Grant Chrome's connection permission for the chosen provider. API fees follow your agreement with the provider.
 
 Only the post's own text is classified. Quote posts and link cards are excluded from that text. For collapsed long posts, only the displayed text is evaluated; expanding the post triggers a new decision. The count chip opens the settings dialog over the current timeline; hovering shows condition tags. Click a tag to temporarily disable that condition. Hovering also reveals a red pause button at the top left of the chip. Click it to temporarily show all posts; the button turns green and resumes filtering when clicked again. This shares the state of Show all temporarily in settings for the originating X tab. Exclusion rates keep the same result for a post while scrolling; if a keyword is temporarily disabled, matching continues with the next keyword.
 
@@ -33,6 +33,8 @@ Invalid keys, missing permissions, exhausted credit, and provider-wide failures 
 - **Jev:** create a key in the [TypeSafe AI console](https://console.typesafe.ai/keys), select Jev, and save the key.
 - **OpenAI Decisions:** use an OpenAI API key for a project with the required API access and available credit. Select OpenAI Decisions and save the key.
 - **Cloudflare Clef:** open Workers AI in the [Cloudflare dashboard](https://dash.cloudflare.com/), obtain the account ID and a Workers AI API token with Read and Edit access for that account, then select Clef or Clef-flash in settings. See the [official REST API setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/).
+
+- **SubQ Snap:** create a key in the [SubQ console](https://console.subq.ai/), select SubQ Snap, and grant its connection permission. Uses `subq-snap-1.2`. See the [setup guide](docs/SUBQ_SNAP_SETUP.md).
 
 ## Development
 

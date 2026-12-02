@@ -8,6 +8,6 @@ X Post Filter Plus is an unofficial extension that hides X (formerly Twitter) po
 
 Use the same filters across For you, Following, lists, and search. Temporarily pause filtering whenever you want to see everything again. Chrome sync carries your preferences across devices, and backups let you keep and restore your settings.
 
-Keyword and author filtering run on your device and work without AI. AI filtering is an optional feature supporting Jev, OpenAI Decisions, and Cloudflare Clef. It requires your own provider API key and sends post text and your conditions to that provider; its fees and terms apply. The extension has no developer-operated data collection server.
+Keyword and author filtering run on your device and work without AI. AI filtering is an optional feature supporting Jev, OpenAI Decisions, Cloudflare Clef, and SubQ Snap. It requires your own provider API key and sends post text and your conditions to that provider; its fees and terms apply. The extension has no developer-operated data collection server.
 
 Setup guides and the privacy policy are available from the GitHub homepage linked on this listing.

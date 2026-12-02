@@ -12,5 +12,5 @@ export default defineManifest({
  web_accessible_resources:[{resources:['src/dashboard/index.html'],matches:['https://x.com/*','https://twitter.com/*']}],
  permissions:['storage','alarms'],
  host_permissions:['https://x.com/*','https://twitter.com/*'],
- optional_host_permissions:['https://api.typesafe.ai/*','https://api.openai.com/*','https://api.cloudflare.com/*']
+ optional_host_permissions:['https://api.subq.ai/*','https://api.typesafe.ai/*','https://api.openai.com/*','https://api.cloudflare.com/*']
 });

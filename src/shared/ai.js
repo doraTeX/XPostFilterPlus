@@ -2,16 +2,17 @@ import {t} from "./i18n";
 import {aiError} from './ai-errors.js';
 // 接続設定はこのブラウザ内に保存し、キーを接続先ごとに分離する。
 export const AI_LOCAL='xpf_local_v1';
-export const PROVIDERS={jev:'Jev',openai:'OpenAI Decisions',clef:'Cloudflare Clef'};
+export const PROVIDERS={jev:'Jev',openai:'OpenAI Decisions',clef:'Cloudflare Clef',subq:'SubQ Snap'};
 export function providerOf(local={}){const id=local.provider||'jev';if(!Object.hasOwn(PROVIDERS,id))throw Error(t("m_a8cd8392d278"));return id;}
 export function profileOf(local={},id=providerOf(local)){
  const saved=local.profiles?.[id]||{};
- return {key:id==='jev'?(saved.key??local.key??''):(saved.key||''),accountId:saved.accountId||'',model:saved.model||(id==='jev'?'jev-1.13.0':id==='openai'?'gpt-6-luna':id==='clef'?'clef':'')};
+ return {key:id==='jev'?(saved.key??local.key??''):(saved.key||''),accountId:saved.accountId||'',model:saved.model||(id==='jev'?'jev-1.13.0':id==='openai'?'gpt-6-luna':id==='clef'?'clef':id==='subq'?'subq-snap-1.2':'')};
 }
 export function connection(local={}){
  const provider=providerOf(local),p=profileOf(local,provider);
  let url;
  if(provider==='jev')url='https://api.typesafe.ai/v1/systemone';
+ if(provider==='subq')url='https://api.subq.ai/v1/systemone';
  if(provider==='openai')url='https://api.openai.com/v1/decisions';
  if(provider==='clef'){
   if(!/^[a-f\d]{32}$/i.test(p.accountId))throw Error(t("m_d04b8b857314"));
@@ -23,7 +24,7 @@ export function connection(local={}){
 export function connectionReady(local){try{const c=connection(local);return !!c.key.trim();}catch{return false;}}
 export function connectionIdentity(local){try{const c=connection(local);return JSON.stringify([c.provider,c.url,c.model]);}catch{const p=local.profiles?.[local.provider]||{};return JSON.stringify([local.provider,p.baseUrl,p.model,p.accountId]);}}
 export function connectionOrigin(id){
- const url=({jev:'https://api.typesafe.ai',clef:'https://api.cloudflare.com',openai:'https://api.openai.com'})[id];
+ const url=({jev:'https://api.typesafe.ai',clef:'https://api.cloudflare.com',openai:'https://api.openai.com',subq:'https://api.subq.ai'})[id];
  if(!url)throw Error(t("m_a8cd8392d278"));
  // Chromeの接続許可はホスト単位で要求する。
  return new URL(url).protocol+'//'+new URL(url).hostname+'/*';
@@ -41,6 +42,7 @@ export function readDecision(c,raw,targets){
   if(c.provider!=='openai'){
    const answer=data.answers?.['q'+i];
    if(answer?.type==='refusal')throw aiError(c.provider,'refusal');
+   if(c.provider==='subq'&&answer?.type!=='noul')throw aiError(c.provider,'format');
    return answer?.noul;
   }
   const matches=Array.isArray(data.answers)?data.answers.filter(a=>a?.name==='q'+i):[];

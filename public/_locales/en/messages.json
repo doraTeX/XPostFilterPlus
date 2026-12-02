@@ -988,7 +988,7 @@
     "message": "X Post Filter Plus"
   },
   "extDescription": {
-    "message": "Unofficial X (formerly Twitter) post filter: keywords, authors, and AI. Supports Jev, OpenAI Decisions, and Cloudflare Clef."
+    "message": "Unofficial filter for X (formerly Twitter) posts. Keywords, authors, and AI: Jev, OpenAI Decisions, Cloudflare Clef, SubQ Snap."
   },
   "actionTitle": {
     "message": "X Post Filter Plus settings"
@@ -1519,5 +1519,8 @@
   },
   "postContentHeading": {
     "message": "Hide by post content"
+  },
+  "subqApiKey": {
+    "message": "SubQ API key"
   }
 }

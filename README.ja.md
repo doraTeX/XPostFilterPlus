@@ -30,6 +30,7 @@ ZIPで受け取った場合は、展開したフォルダを読み込んでく�
 | Jev | APIキー | [Jev](docs/JEV_SETUP.ja.md) |
 | OpenAI Decisions | OpenAI APIキー | [OpenAI Decisions](docs/OPENAI_DECISIONS_SETUP.ja.md) |
 | Cloudflare Clef / Clef-flash | APIトークン・アカウントID・モデル | [Cloudflare Clef](docs/CLOUDFLARE_SETUP.ja.md) |
+| SubQ Snap | SubQ APIキー | [SubQ Snap](docs/SUBQ_SNAP_SETUP.ja.md) |
 
 入力後に「この接続先への通信を許可」を押し、Chromeで許可します。APIの利用料金は利用者と各接続先との契約に従います。
 
