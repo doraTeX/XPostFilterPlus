@@ -295,3 +295,19 @@ it.each(['off','pending','api','cached','shared','keyword'])('%sの長文を条�
  const root=document.createElement('div');fillReport(root,data.rows,{diagnostics:data.diagnostics});const search=root.querySelector<HTMLInputElement>('#report-text-filter')!;search.value='末尾検索語';search.dispatchEvent(new Event('input'));
  expect(Array.from(root.querySelectorAll<HTMLTableRowElement>('tbody tr')).filter(row=>!row.hidden)).toHaveLength(data.rows.length);
 });
+
+it('SubQの判定で非表示にし、判定表とTSVに接続先・モデルを表示する',async()=>{
+ const cell=fixture('商品を購入してください'),{api,state}=mock([],true,async()=>({scores:[.94],provider:'subq',model:'subq-snap-1.2',usage:{input_tokens:25,output_tokens:0}}));state.provider='subq';state.model='subq-snap-1.2';engine=await start(api);await settle();
+ expect(cell.hasAttribute('data-xpf-hidden')).toBe(true);const report=engine.snapshot();expect(report.rows[0]).toMatchObject({provider:'subq',model:'subq-snap-1.2',score:.94,kind:'excluded-row'});const root=document.createElement('div');fillReport(root,report.rows);expect(root.textContent).toContain('SubQ Snap / subq-snap-1.2');expect(decisionTSV(report.rows)).toContain('SubQ Snap / subq-snap-1.2');
+});
+
+it.each(['ja','en'])('%sで本文が同じ別IDのポストは1回だけ問い合わせ、共有元を表に表示する',async locale=>{
+ document.documentElement.lang=locale;try{
+  const text='同じ本文',cell=fixture(text,'123');cell.insertAdjacentHTML('afterend',`<div data-testid="cellInnerDiv"><article role="article"><a href="/b/status/456"><time>今日</time></a><div data-testid="tweetText">${text}</div></article></div>`);
+  const {api,state}=mock([],true,async()=>({scores:[.95],provider:'subq',model:'subq-snap-1.2',attempted:true,usage:{input_tokens:20,output_tokens:0},elapsedMs:100}));state.provider='subq';state.model='subq-snap-1.2';engine=await start(api);await settle();
+  expect(api.call.mock.calls.filter(c=>c[0]==='DECIDE')).toHaveLength(1);expect(document.querySelectorAll('[data-xpf-hidden]')).toHaveLength(2);const report=engine.snapshot();expect(report.stats.requests).toBe(1);expect(report.summary.uniqueFresh).toBe(1);expect(report.rows).toHaveLength(2);expect(report.rows[0].sharedDecision).toBe(report.rows[1].sharedDecision);expect(report.rows[1].elapsedMs).toBeNull();
+  const root=document.createElement('div');fillReport(root,report.rows,{diagnostics:report.diagnostics});expect(root.querySelectorAll('.shared-decision')).toHaveLength(2);const details=root.querySelectorAll('details');for(const detail of details){detail.open=true;detail.dispatchEvent(new Event('toggle'));}
+  expect(details[1].textContent).toContain(locale==='ja'?'追加通信はありません':'No additional request');expect(details[1].textContent).not.toContain(report.diagnostics[report.rows[0].detailsId!].processingLog[0]);expect(decisionTSV(report.rows,report.diagnostics)).toContain(locale==='ja'?'2ポストで共有':'shared by 2 posts');
+  document.querySelectorAll('[data-testid="tweetText"]')[2].textContent='異なる本文に展開';engine.scan();await settle();expect(api.call.mock.calls.filter(c=>c[0]==='DECIDE')).toHaveLength(2);
+ }finally{document.documentElement.lang='ja';}
+});

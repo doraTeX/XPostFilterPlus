@@ -60,9 +60,9 @@ export class Controller{
  async settingsTransaction(fn){return this.serial(async()=>{const before=JSON.stringify(await this.settings());try{return await fn();}finally{if(before!==JSON.stringify(await this.settings())){this.generation++;this.pages.clear();}}});}
  async invalidate(){return this.serial(async()=>{this.generation++;this.pages.clear();});}
  async cacheRead(key){const entry=((await this.store.get(CACHE))[CACHE]||{})[key];return entry&&entry.time<=Date.now()+60000&&Date.now()-entry.time<(entry.skipped?600000:TTL)?entry:null;}
- async cacheWrite(key,entry,generation){return this.serial(async()=>{
+ async cacheWrite(key,entry,generation,replaces=null){return this.serial(async()=>{
   if(generation!==this.generation)return;
-  const all=(await this.store.get(CACHE))[CACHE]||{};all[key]=entry;
+  const all=(await this.store.get(CACHE))[CACHE]||{};all[key]=entry;if(replaces)delete all[replaces];
   const out={};let size=0;
   for(const [k,v] of Object.entries(all).filter(([,v])=>v&&Date.now()-v.time<(v.skipped?600000:TTL)).sort((a,b)=>b[1].time-a[1].time).slice(0,2000)){
    size+=k.length+JSON.stringify(v).length;if(size>2000000)break;out[k]=v;
@@ -76,12 +76,25 @@ export class Controller{
   if(!config.enabled||!config.aiEnabled||!config.aiConditions.length)return {inactive:true};
   if(!connectionReady(local))throw aiError(local.provider,'credentials');
   if(this.checkId&&local.verifying||local.stopped||Date.now()<(local.blockedUntil||0))return {paused:true};
-  const key=await this.hash(JSON.stringify([2,connectionIdentity(local),post.id,post.text,decisionQuestions(config.aiConditions)]));
-  const cached=await this.cacheRead(key);if(cached&&(cached.skipped||Array.isArray(cached.scores)&&cached.scores.length===config.aiConditions.length&&cached.scores.every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1)))return {...cached,cached:true,attempted:false};
-  if(this.inflight.has(key))return this.inflight.get(key).then(value=>({...value,shared:true,attempted:false}));
-  const generation=this.generation;
-  const run=this.enqueue(()=>this.execute(key,post,config,local,page,generation),config.aiConcurrency).finally(()=>this.inflight.delete(key));
-  this.inflight.set(key,run);return run;
+  // The API receives text and localized questions, not the post ID or account.
+  const questions=decisionQuestions(config.aiConditions),identity=connectionIdentity(local);
+  const key=await this.hash(JSON.stringify([3,identity,post.text,questions]));
+  const valid=entry=>entry&&(entry.skipped||Array.isArray(entry.scores)&&entry.scores.length===config.aiConditions.length&&entry.scores.every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1));
+  const generation=this.generation,inflightKey=generation+':'+key;
+  if(this.inflight.has(inflightKey))return this.inflight.get(inflightKey).then(value=>({...value,shared:true,attempted:false,elapsedMs:null}),error=>{throw Object.assign(Error(error.message),error,{shared:true,attempted:false,elapsedMs:null});});
+  // Register before any storage lookup: a fast first response must not race a
+  // second caller that is still reading the legacy cache.
+  const run=(async()=>{
+   let cached=await this.cacheRead(key);
+   if(!valid(cached)){
+    const legacyKey=await this.hash(JSON.stringify([2,identity,post.id,post.text,questions])),legacy=await this.cacheRead(legacyKey);
+    if(valid(legacy)){cached=legacy;await this.cacheWrite(key,legacy,generation,legacyKey);}
+   }
+   if(generation!==this.generation)return {stale:true};
+   if(valid(cached))return {...cached,cached:true,attempted:false};
+   return this.enqueue(()=>this.execute(key,post,config,local,page,generation),config.aiConcurrency);
+  })().finally(()=>this.inflight.delete(inflightKey));
+  this.inflight.set(inflightKey,run);return run;
  }
  enqueue(action,limit){return new Promise((resolve,reject)=>{this.waiters.push({action,limit,resolve,reject});this.drain();});}
  drain(){while(this.waiters.length&&this.active<this.waiters[0].limit){const job=this.waiters.shift();this.active++;Promise.resolve().then(job.action).then(job.resolve,job.reject).finally(()=>{this.active--;this.drain();});}}

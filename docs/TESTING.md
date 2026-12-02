@@ -172,3 +172,7 @@ All 314 tests across 22 files, 406 bilingual keys, TypeScript, both build target
 ## SubQ Snap adapter — 2026-12-03
 
 All 338 tests across 23 files, 407 English/Japanese keys, TypeScript and the unpacked extension build pass. Fixtures cover the versioned subq-snap-1.2 Decisions contract, named noul answers and input-only usage, malformed responses, separate credentials and caches, no requests before permission, request verification, API-key editing in both locales, post hiding and report/TSV attribution. 401/402/403 stop processing; 429/503/529 follow retry handling. The built manifest declares api.subq.ai only as an optional host permission. This run uses mocks/DOM fixtures; no real SubQ request, billing or live Chrome validation was performed. Existing selections and released ZIPs are unchanged. Reload the unpacked extension and X page for the updated dist.
+
+## Shared text decisions — 2026-12-03
+
+344 tests across 23 files, 410 English/Japanese resource keys, TypeScript and the unpacked build pass. Mocked tests verify one request for identical text across post IDs/tabs, reuse with a one-request budget, legacy cache promotion, isolation of changed text/conditions, single accounting of shared failures, and localized report/TSV attribution with one representative communication log. Storage lookup is included in in-flight deduplication to prevent duplicate fast requests. Live API and live Chrome checks were not performed.

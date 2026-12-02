@@ -1522,5 +1522,32 @@
   },
   "subqApiKey": {
     "message": "SubQ API key"
+  },
+  "sharedDecisionLabel": {
+    "message": "Decision $NUMBER$ (shared by $COUNT$ posts)",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "sharedDecisionSource": {
+    "message": "Reused decision from post $POST$ (no additional request)",
+    "placeholders": {
+      "post": {
+        "content": "$1"
+      }
+    }
+  },
+  "sharedDecisionLog": {
+    "message": "The request log is shared with post $POST$. No additional request was made for this post.",
+    "placeholders": {
+      "post": {
+        "content": "$1"
+      }
+    }
   }
 }

@@ -1522,5 +1522,32 @@
   },
   "subqApiKey": {
     "message": "SubQ APIキー"
+  },
+  "sharedDecisionLabel": {
+    "message": "判定$NUMBER$（$COUNT$ポストで共有）",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "sharedDecisionSource": {
+    "message": "ポスト $POST$ と同じ判定結果を再利用（追加通信なし）",
+    "placeholders": {
+      "post": {
+        "content": "$1"
+      }
+    }
+  },
+  "sharedDecisionLog": {
+    "message": "通信ログはポスト $POST$ と共通です。このポストのための追加通信はありません。",
+    "placeholders": {
+      "post": {
+        "content": "$1"
+      }
+    }
   }
 }
