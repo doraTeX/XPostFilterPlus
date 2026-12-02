@@ -109,3 +109,10 @@ it('共有通信の認証失敗を各ポストから再送せず、問い合わ�
  const {controller,transport}=setup();let release!:(r:any)=>void;transport.mockImplementationOnce(()=>new Promise(resolve=>release=resolve));
  const first=controller.decide(post,'page1'),second=controller.decide({...post,id:'456'},'page2');const done=Promise.allSettled([first,second]);await vi.waitFor(()=>expect(transport).toHaveBeenCalledTimes(1));release({status:401,text:'{}'});const results=await done;expect(results.every(r=>r.status==='rejected')).toBe(true);const errors=results.map(r=>r.status==='rejected'?r.reason:null);expect(errors.filter(e=>e.attempted)).toHaveLength(1);expect(errors.filter(e=>e.shared&&e.attempted===false)).toHaveLength(1);expect(transport).toHaveBeenCalledTimes(1);
 });
+it('キャッシュキー計算中の設定変更でも古い入力を新世代として送信しない',async()=>{
+ const {controller,transport}=setup();const original=controller.hash.bind(controller);let release:any;
+ const gate=new Promise<void>(resolve=>release=resolve);let waiting=false;
+ vi.spyOn(controller,'hash').mockImplementationOnce(async(value)=>{waiting=true;await gate;return original(value);});
+ const pending=controller.decide(post,'p');await vi.waitFor(()=>expect(waiting).toBe(true));await controller.clear();release();
+ expect(await pending).toMatchObject({stale:true});expect(transport).not.toHaveBeenCalled();
+});

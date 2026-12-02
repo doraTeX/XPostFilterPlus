@@ -72,7 +72,7 @@ export class Controller{
  async hash(value){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');}
  async decide(post,page){
   if(!post||typeof post.text!=='string'||!post.text.trim()||post.text.length>64000||typeof post.id!=='string'||post.id.length>300)throw aiError('','format');
-  const config=await this.settings(),local=await this.local();
+  const generation=this.generation,config=await this.settings(),local=await this.local();
   if(!config.enabled||!config.aiEnabled||!config.aiConditions.length)return {inactive:true};
   if(!connectionReady(local))throw aiError(local.provider,'credentials');
   if(this.checkId&&local.verifying||local.stopped||Date.now()<(local.blockedUntil||0))return {paused:true};
@@ -80,7 +80,8 @@ export class Controller{
   const questions=decisionQuestions(config.aiConditions),identity=connectionIdentity(local);
   const key=await this.hash(JSON.stringify([3,identity,post.text,questions]));
   const valid=entry=>entry&&(entry.skipped||Array.isArray(entry.scores)&&entry.scores.length===config.aiConditions.length&&entry.scores.every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1));
-  const generation=this.generation,inflightKey=generation+':'+key;
+  if(generation!==this.generation)return {stale:true};
+  const inflightKey=generation+':'+key;
   if(this.inflight.has(inflightKey))return this.inflight.get(inflightKey).then(value=>({...value,shared:true,attempted:false,elapsedMs:null}),error=>{throw Object.assign(Error(error.message),error,{shared:true,attempted:false,elapsedMs:null});});
   // Register before any storage lookup: a fast first response must not race a
   // second caller that is still reading the legacy cache.
