@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-An unofficial Chrome extension that hides X posts using keyword matching, author filters, and AI semantic classification. Version 0.2.0. Not affiliated with X Corp.
+An unofficial Chrome extension that hides X posts using keyword matching, author filters, and AI semantic classification. Version 0.2.1. Not affiliated with X Corp.
 
 ## Install
 

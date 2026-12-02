@@ -1,6 +1,6 @@
 # X Post Filter Plus
 
-Xのポストを、キーワード・投稿者の照合とAIによる意味判定で非表示にする非公式のChrome拡張です。X社とは無関係です。バージョン0.2.0。
+Xのポストを、キーワード・投稿者の照合とAIによる意味判定で非表示にする非公式のChrome拡張です。X社とは無関係です。バージョン0.2.1。
 
 「Consoleに継続出力（デバッグ用）」はXページ上の設定画面だけに表示し、設定専用ページには表示しません。負荷が増すため通常はOFFで使用します。ONにすると同じXタブの再読み込みで維持し、タブを閉じると解除します。新しいタブではOFFです。Chrome同期・設定JSONには含めません。
 
@@ -60,7 +60,7 @@ npm run build:extension
 npm run package
 ```
 
-`dist` が読み込み用、`release/xpost-filter-plus-0.2.0.zip` が配布用です。`npm run build` は `.build-check` に検証用ビルドを作成します。
+`dist` が読み込み用、`release/xpost-filter-plus-0.2.1.zip` が配布用です。`npm run build` は `.build-check` に検証用ビルドを作成します。
 
 ```sh
 npm run preview
