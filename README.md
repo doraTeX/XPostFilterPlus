@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-An unofficial Chrome extension that hides X posts using keyword matching and AI semantic classification. Version 0.1.1. Not affiliated with X Corp.
+An unofficial Chrome extension that hides X posts using keyword matching, author filters, and AI semantic classification. Version 0.2.0. Not affiliated with X Corp.
 
 ## Install
 
@@ -16,6 +16,8 @@ After rebuilding, reload both the extension and the X page.
 
 Enter one exclusion keyword per line. Settings save automatically and apply to all X tabs. The matching options handle letter case, accents, similar symbols, spaces, and punctuation. Per-line `case` and `rate` options follow Y!News Filter Plus.
 
+Settings group post-text keywords, keyword matching options and AI classification under **Hide by post content**, alongside a separate **Hide by author** group. General filtering and count-chip controls apply to both groups. Under **Hide by author**, enter account IDs one per line. IDs match exactly, ignoring case, with or without @. Add display names as individual rows, each with its own partial/exact selector and Remove button. Names preserve case, spaces and symbols; keyword matching options do not affect them. Matching any author rule hides the author’s posts, including posts without text. This filtering runs locally with AI off or unconfigured. Condition tags allow temporary overrides. Author rules and their individual match types are included in Chrome sync, JSON backups and settings history. Decision reports identify author filtering separately from keyword and AI filtering.
+
 For semantic filtering, enable **Use AI classification**, add exclusion conditions, select a provider, and enter its credentials. Supported providers are Jev, OpenAI Decisions, and Cloudflare Clef / Clef-flash. Grant Chrome's connection permission for the chosen provider. API fees follow your agreement with the provider.
 
 Only the post's own text is classified. Quote posts and link cards are excluded from that text. For collapsed long posts, only the displayed text is evaluated; expanding the post triggers a new decision. The count chip opens the settings dialog over the current timeline; hovering shows condition tags. Click a tag to temporarily disable that condition. Hovering also reveals a red pause button at the top left of the chip. Click it to temporarily show all posts; the button turns green and resumes filtering when clicked again. This shares the state of Show all temporarily in settings for the originating X tab. Exclusion rates keep the same result for a post while scrolling; if a keyword is temporarily disabled, matching continues with the next keyword.
@@ -24,7 +26,7 @@ The settings page follows Y!News Filter Plus: keyword cleanup and sorting, AI st
 
 **Continuous Console output (debugging)** is shown only in settings opened over an X page; the standalone settings page omits it. It is normally off because it can slow the page. When enabled, it survives reloads of the same X tab. Closing that tab clears it, and new tabs start with it off. It is excluded from Chrome sync and settings JSON.
 
-Invalid keys, missing permissions, exhausted credit, and provider-wide failures pause AI processing and show a pink AI block with an explanation. Post-specific errors and refusals are skipped without interrupting other posts. Keyword filtering continues.
+Invalid keys, missing permissions, exhausted credit, and provider-wide failures pause AI processing and show a pink AI block with an explanation. Post-specific errors and refusals are skipped without interrupting other posts. Keyword and author filtering continue.
 
 ## Providers
 

@@ -164,3 +164,7 @@ All 311 tests across 22 files, 406 bilingual keys, TypeScript and the unpacked e
 ## Preserve added display-name rows — 2026-12-02
 
 All 314 tests across 22 files and the unpacked extension build pass. A storage-notification regression test first reproduced added empty rows disappearing in both locales. Notifications now retain draft rows, their match choices and focus when saved display-name rules are unchanged; a separate test verifies changed rules received through sync still replace the displayed rules. This is automated DOM/mock verification, not live Chrome testing.
+
+## Version 0.2.0 — 2026-12-02
+
+All 314 tests across 22 files, 406 bilingual keys, TypeScript, both build targets and ZIP packaging pass. The ZIP manifest version and both localized names, referenced entry points/assets, archive integrity and SHA-256 were verified. Permissions remain storage and alarms, with the same host permission declarations. The user reported that the added-row fix worked in their installation. Live provider calls and a live multi-device Chrome sync test were not performed in this run. The release ZIP and unpacked dist are version 0.2.0.
