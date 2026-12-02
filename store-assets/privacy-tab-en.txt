@@ -1,24 +1,58 @@
-Single purpose
-Hide X posts based on keywords or author-filter rules entered by the user, or semantic conditions evaluated by an optional user-selected AI provider: Jev, OpenAI Decisions, or Cloudflare Clef.
+Chrome Web Store privacy tab — X Post Filter Plus
 
-Justification for storage
-Store exclusion keywords, author-filter rules, AI conditions, display settings, provider configuration, API keys or tokens, decision caches, and settings history in chrome.storage. The extension’s sync setting is on by default and can be turned off in settings. While enabled, use Chrome sync to synchronize keywords, author-filter rules, conditions, and display settings between Chrome profiles signed into the same Google account. Credentials, provider configuration, and caches are excluded from sync and settings exports.
+Use these sections in the order shown in the dashboard. Paste only the text below each field heading, not the heading or these instructions. Each text field below is within 1,000 characters. Required and optional host permissions share ONE justification field. Data usage is a set of checkboxes, not a text field.
 
-Justification for alarms
-Retry failed Chrome sync writes and periodically check for changes from other devices while sync is enabled. A persistent alarm can wake the service worker to resume sync. The alarm is cleared when sync is disabled.
+[1] Single purpose description / 単一用途の説明
+Hide X posts based on keywords or author-filter rules entered by the user, or semantic conditions evaluated by an AI filtering option: Jev, OpenAI Decisions, or Cloudflare Clef.
 
-Justification for host permissions
-https://x.com/* and https://twitter.com/*: Read displayed post text and author account IDs/display names, hide matching posts, and show the count chip and filtering controls. Linked pages are not fetched.
+[2] Justification for storage / storage が必要な理由
+Store exclusion keywords, author-filter rules, AI conditions, display settings, provider configuration, API keys or tokens, decision caches, and settings history in chrome.storage. Chrome sync is on by default and can be turned off. While enabled, synchronize keywords, author-filter rules, conditions, and display settings between Chrome profiles signed into the same Google account. Credentials, provider configuration, and caches are excluded from sync and settings exports.
 
-Justification for optional host permissions
-https://api.typesafe.ai/*: After the user selects Jev and grants connection permission, send post text and classification conditions to Jev and receive decisions. Requests use the user's Jev API key.
-https://api.openai.com/*: After the user selects OpenAI Decisions and grants connection permission, send post text and classification conditions to OpenAI Decisions and receive decisions. Requests use the user's OpenAI API key.
-https://api.cloudflare.com/*: After the user selects Cloudflare Clef and grants connection permission, send post text and classification conditions to the selected clef or clef-flash model and receive decisions. Requests use the user's Cloudflare API token and account ID.
+[3] Justification for alarms / alarms が必要な理由
+Retry failed Chrome sync writes and periodically check for settings changes from other devices while sync is enabled. A persistent alarm can wake the service worker to resume sync. The alarm is cleared when sync is disabled.
 
-Remote code
-No remote code is used. All executable JavaScript is bundled with the extension. AI services return JSON data, which is never executed as code.
+[4] Justification for host permissions / ホスト権限が必要な理由
+https://x.com/* and https://twitter.com/*: Read post text and author account IDs/display names to filter posts and show filtering controls. Linked pages are not fetched.
 
-Data usage
-Website content: Displayed post text and author account IDs/display names are read for filtering. Author matching runs locally; author metadata is not added to AI requests. When AI classification is enabled, post text and classification conditions are sent to the chosen provider.
-Authentication information: The user's API key or token is stored in local extension storage and sent only to its corresponding provider for authentication. The Cloudflare account ID is used in that provider's API endpoint.
-The extension has no developer-operated collection server and sends no data to advertising or analytics services. Provider handling and usage fees follow the user's agreement with the chosen provider.
+The following AI hosts are optional and accessed only after the user chooses a provider and grants connection permission. They receive post text and classification conditions and return decisions; author metadata is not added.
+https://api.typesafe.ai/*: Jev, authenticated with the user's Jev API key.
+https://api.openai.com/*: OpenAI Decisions, authenticated with the user's OpenAI API key.
+https://api.cloudflare.com/*: Cloudflare Clef (clef or clef-flash), using the user's Cloudflare API token and account ID.
+
+AI provider access is not required at installation.
+
+[5] Data usage / データ使用 — checkboxes, not text to paste
+
+Check these categories:
+[x] Personally identifiable information / 個人を特定できる情報
+    Author account IDs/usernames and display names used for local author filtering and report profile links. Configured author rules are stored and, when enabled, synced. Author metadata is not added to AI requests.
+[x] Authentication information / 認証に関する情報
+    Provider API keys/tokens entered by the user, stored locally and sent only to their provider for authentication. Credentials are not synced or exported.
+[x] Web history / ウェブ履歴
+    The source X page URL/title and report creation time are temporarily stored with decision reports in extension session storage. This declaration covers that limited page context; the extension does not gather a general browsing history.
+[x] Website content / ウェブサイトのコンテンツ
+    Post text is read for filtering and sent with conditions to the selected provider when AI is enabled. Author metadata is read for local filtering.
+
+Leave these categories unchecked:
+[ ] Health information / 健康に関する情報
+[ ] Financial and payment information / 財務状況や支払いに関する情報
+[ ] Personal communications / 個人的コミュニケーション
+[ ] Location / 位置情報
+[ ] User activity / ユーザーのアクティビティ
+
+Check all three disclosure certifications:
+[x] I do not sell or transfer user data to third parties, outside of the approved use cases.
+[x] I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
+[x] I do not use or transfer user data to determine creditworthiness or for lending purposes.
+
+The extension has no developer-operated data collection server. These declarations describe data handled by the extension, including local processing and user-authorized AI requests.
+
+[6] Privacy policy URL / プライバシーポリシーの URL
+https://github.com/doraTeX/XPostFilterPlus/blob/main/docs/PRIVACY_POLICY.md
+
+Reference only — if a Remote code question is displayed
+Select "No, I am not using remote code." All executable JavaScript is bundled; AI responses are JSON data and are not executed as code. This is not another host-permission justification field.
+
+References for the preparer (do not paste):
+https://developer.chrome.com/docs/webstore/cws-dashboard-privacy
+https://developer.chrome.com/docs/webstore/program-policies/user-data-faq

@@ -12,7 +12,7 @@ API keys remain in the background and trusted extension settings frame in the di
 
 Continuous Console output is controlled per X tab through `chrome.storage.session`. It survives a reload of the same tab, is cleared when that tab closes or the browser session ends, and starts off in new tabs. It is excluded from Chrome sync, settings history, and settings JSON.
 
-Decision details shown in a separate extension tab are held temporarily in extension session storage. The latest five reports (up to 6 MB in total) remain available for reloading during the browser session; older reports are removed as new reports are opened. They can include post text, the text used for AI classification, and tab-local processing and display-change logs. Console logging and TSV copying occur only when enabled or requested in settings.
+Decision details shown in a separate extension tab are held temporarily in extension session storage. The latest five reports (up to 6 MB in total) remain available for reloading during the browser session; older reports are removed as new reports are opened. They include the source X page URL and title and the report creation time, and can include post text, the text used for AI classification, and tab-local processing and display-change logs. The extension does not gather a general browsing history. Console logging and TSV copying occur only when enabled or requested in settings.
 
 ## Permissions
 
