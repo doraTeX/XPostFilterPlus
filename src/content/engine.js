@@ -10,7 +10,7 @@ const freshStats=()=>({requests:0,success:0,failed:0,refused:0,input:0,output:0,
 /** @param {any} api */
 export async function start(api){
  let state=await api.call('GET'),settings=state.settings||{...defaults},epoch=0,active=0,disposed=false,connectionLost=false,scanTimer=0,stopListening=()=>{},stopDisconnectListening=()=>{},paused=false,page=crypto.randomUUID(),url=location.href,view=viewKey(),checks=0,limited=false,stats=freshStats(),rules=[];
- const processingTraces=new Map(),displayTraces=new Map();
+ const processingTraces=new Map(),displayTraces=new Map(),decisionOwners=new Map();
  const records=new Map(),observed=new Map(),released=new Set(),inflight=new Map(),results=new Map(),normalizedPosts=new Map(),keywordDecisions=new Map();
  let authorFilters=authorRules(settings),keywordSignature='',debugEnabled=state.debugEnabled===true;
  const style=document.createElement('style');style.textContent=`[${HIDE}]{display:none!important}`;document.head.append(style);
@@ -90,15 +90,21 @@ export async function start(api){
   const diagnostics={},decisionGroups=new Map();let detailCount=0;
   if(includeRows)for(const r of observed.values()){
    if(r.authorReasons?.length||r.keywordReasons?.length||!r.post.text)continue;
-   const key=identityKey(r.post);if(!decisionGroups.has(key))decisionGroups.set(key,{number:decisionGroups.size+1,count:0,owner:r.post.id});decisionGroups.get(key).count++;
+   const key=identityKey(r.post);if(!decisionGroups.has(key))decisionGroups.set(key,{number:decisionGroups.size+1,count:0,owner:r.post.identity,ownerId:r.post.id,logOwner:r.post.identity});decisionGroups.get(key).count++;
+  }
+  if(includeRows)for(const [key,group] of decisionGroups){
+   const owner=decisionOwners.get(key);if(!owner)continue;
+   group.owner=owner.identity;group.ownerId=owner.id;
+   const record=observed.get(owner.identity);
+   if(record&&!record.authorReasons?.length&&!record.keywordReasons?.length&&identityKey(record.post)===key)group.logOwner=owner.identity;
   }
   if(includeRows)for(const r of observed.values()){
    const decisionKey=identityKey(r.post),entry=results.get(decisionKey),trace=processingTraces.get(decisionKey),authors=r.authorReasons||[],word=authors.length?[]:r.keywordReasons||[],local=!!(authors.length||word.length);
-   const group=local?null:decisionGroups.get(decisionKey),shared=!!group&&group.count>1&&!!entry&&(!!entry.scores||!!entry.skipped),reused=shared&&r.post.id!==group.owner;
+   const group=local?null:decisionGroups.get(decisionKey),shared=!!group&&group.count>1&&!!entry&&(!!entry.scores||!!entry.skipped),reused=!!group&&!!entry&&(!!entry.scores||!!entry.skipped)&&r.post.identity!==group.owner,ownerLabel=group?.ownerId==='text'?t('sharedDecisionPostWithoutLink'):group?.ownerId;
    const conditions=authors.length?authors.map(a=>a.condition):word.length?word:settings.aiConditions.length?settings.aiConditions:[''];
    const rowBypass=bypass||(!r.post.text?'no-text':null),rowBypassMessage=rowBypass==='no-text'?t('noPostText'):bypassMessage;
    const detailsId=String(detailCount++),inputKnown=!!entry&&(entry.cached||entry.shared||entry.attempted===true)&&!local;
-   diagnostics[detailsId]={processingError:!!(!rowBypass&&!local&&entry?.skipped&&entry.skipped!=='refusal'),lastProcessedAt:trace?.time||null,processingLog:reused?[t('sharedDecisionLog',[group.owner])]:trace?.events||[],displayLog:displayTraces.get(r.post.id==='text'?r.post.identity:r.post.id)?.events||[],sentText:inputKnown?r.post.text:null,...(!inputKnown&&r.post.text.length>1000?{postText:r.post.text}:{}),inputOrigin:!inputKnown?'none':reused?'shared':entry.cached?'cache':entry.shared?'shared':'api'};
+   diagnostics[detailsId]={processingError:!!(!rowBypass&&!local&&entry?.skipped&&entry.skipped!=='refusal'),lastProcessedAt:trace?.time||null,processingLog:reused?[t('sharedDecisionLog',[ownerLabel]),...(r.post.identity===group.logOwner?trace?.events||[]:[])]:trace?.events||[],displayLog:displayTraces.get(r.post.id==='text'?r.post.identity:r.post.id)?.events||[],sentText:inputKnown?r.post.text:null,...(!inputKnown&&r.post.text.length>1000?{postText:r.post.text}:{}),inputOrigin:!inputKnown?'none':reused?'shared':entry.cached?'cache':entry.shared?'shared':'api'};
    for(const [i,condition]of conditions.entries()){
     const author=authors[i];
     let reason=author?t(author.type==='account'?'authorFilteredAccount':'authorFilteredName'):word.length?t("m_e0b14ab0f48f"):rowBypass?rowBypassMessage:entry?.skipped==='refusal'?t("m_dbb084c9625c"):entry?.skipped?(entry.errorMessage||t("m_edd92fd89aaf")+entry.skipped):entry?.scores?t("m_f42765775fd4"):pendingReason(r,decisionKey,entry);
@@ -106,7 +112,7 @@ export async function start(api){
     const hidden=settings.enabled&&!paused&&(authors.length?authors.some(a=>!released.has(a.reason)):word.length?word.some(w=>!released.has('keyword: '+w)):settings.aiEnabled&&state.ai.ready&&!state.ai.verifying&&!state.ai.stopped&&entry?.scores?.some((s,j)=>s>=settings.aiThreshold&&!released.has('AI: '+settings.aiConditions[j])));
     if(local&&!hidden)reason=t(author?'authorMatchedVisible':'keywordMatchedVisible');
     const decisive=hidden&&!local&&score!==null&&score>=settings.aiThreshold&&!released.has('AI: '+condition);
-    rows.push({detailsId,providerPlanned:!local&&!rowBypass&&!entry?.provider,aiEnabled:usable()&&!!r.post.text,temporarilyReleased:released.has(author?author.reason:word.length?'keyword: '+condition:'AI: '+condition),postId:r.post.id,author:r.post.author,authorName:r.post.authorName,authorMatch:author?.type,text:r.post.text.slice(0,1000),condition,provider:local?'':entry?.provider||(!rowBypass?state.provider:'')||'',model:local?'':entry?.model||(!rowBypass?state.model:'')||'',sharedDecision:shared?t('sharedDecisionLabel',[group.number,group.count]):undefined,score,threshold:local||rowBypass&&!entry?.scores?null:settings.aiThreshold,aiUsage:rowBypass||'not-fetched',source:author?t(author.type==='account'?'authorSourceAccount':'authorSourceName'):word.length?t("m_d9acb15aeab3"):reused?t('sharedDecisionSource',[group.owner]):entry?.cached?t("m_b7612a6cdb0a"):entry?.shared?t("detailSharedSource"):entry?.scores||entry?.skipped?t("m_11d11a2b6c64"):rowBypass?t('aiNotApplicable'):t("m_e7954a2f3ace"),display:hidden?t("m_8389c10f44c0"):t("m_17efc6654ed2"),reason,keyword:!!word.length,kind:authors.length?(hidden?'author-excluded-row':'other-row'):word.length?(hidden?'keyword-excluded-row':'other-row'):rowBypass?'other-row':entry?.skipped?'error-row':!entry?.scores?'pending-row':decisive?'excluded-row':'other-row',elapsedMs:local||reused?null:entry?.elapsedMs??null});
+    rows.push({detailsId,providerPlanned:!local&&!rowBypass&&!entry?.provider,aiEnabled:usable()&&!!r.post.text,temporarilyReleased:released.has(author?author.reason:word.length?'keyword: '+condition:'AI: '+condition),postId:r.post.id,author:r.post.author,authorName:r.post.authorName,authorMatch:author?.type,text:r.post.text.slice(0,1000),condition,provider:local?'':entry?.provider||(!rowBypass?state.provider:'')||'',model:local?'':entry?.model||(!rowBypass?state.model:'')||'',sharedDecision:shared?t('sharedDecisionLabel',[group.number,group.count]):undefined,score,threshold:local||rowBypass&&!entry?.scores?null:settings.aiThreshold,aiUsage:rowBypass||'not-fetched',source:author?t(author.type==='account'?'authorSourceAccount':'authorSourceName'):word.length?t("m_d9acb15aeab3"):reused?t('sharedDecisionSource',[ownerLabel]):entry?.cached?t("m_b7612a6cdb0a"):entry?.shared?t("detailSharedSource"):entry?.scores||entry?.skipped?t("m_11d11a2b6c64"):rowBypass?t('aiNotApplicable'):t("m_e7954a2f3ace"),display:hidden?t("m_8389c10f44c0"):t("m_17efc6654ed2"),reason,keyword:!!word.length,kind:authors.length?(hidden?'author-excluded-row':'other-row'):word.length?(hidden?'keyword-excluded-row':'other-row'):rowBypass?'other-row':entry?.skipped?'error-row':!entry?.scores?'pending-row':decisive?'excluded-row':'other-row',elapsedMs:local||reused?null:entry?.elapsedMs??null});
     if(rows.length>=2000)break;
    }if(rows.length>=2000)break;
   }
@@ -129,7 +135,7 @@ export async function start(api){
   if(!connected())return;
   const signature=JSON.stringify([settings.rows,settings.accountIds,settings.displayNameRules,settings.ignoreCase,settings.normalizeText,settings.ignoreSeparators,settings.legacyRate]);
   if(keywordSignature!==signature){keywordSignature=signature;rules=parseRows(settings.rows,settings);authorFilters=authorRules(settings);normalizedPosts.clear();keywordDecisions.clear();}
-  if(view!==viewKey()){view=viewKey();url=location.href;epoch++;results.clear();page=crypto.randomUUID();checks=0;limited=false;stats=freshStats();observed.clear();processingTraces.clear();displayTraces.clear();released.clear();paused=false;for(const rule of rules)rule.count=0;normalizedPosts.clear();keywordDecisions.clear();}
+  if(view!==viewKey()){view=viewKey();url=location.href;epoch++;results.clear();page=crypto.randomUUID();checks=0;limited=false;stats=freshStats();observed.clear();processingTraces.clear();decisionOwners.clear();displayTraces.clear();released.clear();paused=false;for(const rule of rules)rule.count=0;normalizedPosts.clear();keywordDecisions.clear();}
   for(const [article,r]of records)if(!article.isConnected){traceDisplay(r.post,t('traceRemoved'));r.container?.removeAttribute(HIDE);records.delete(article);}
   for(const article of document.querySelectorAll(ARTICLE)){
    const post=extractPost(article),prior=records.get(article);
@@ -153,7 +159,7 @@ export async function start(api){
    if(!r.article.isConnected||!r.post.text||r.authorReasons?.length||r.keywordReasons?.length)continue;
    const key=identityKey(r.post);if(results.has(key)||inflight.has(key))continue;
    const rect=r.article.getBoundingClientRect();if(rect.bottom< -400||rect.top>innerHeight+800)continue;
-   const generation=epoch,requestPage=page;active++;checks++;inflight.set(key,true);traceProcessing(key,t('traceChecking'));render();
+   const generation=epoch,requestPage=page;active++;checks++;inflight.set(key,true);decisionOwners.set(key,{identity:r.post.identity,id:r.post.id});traceProcessing(key,t('traceChecking'));render();
    void api.call('DECIDE',{post:{id:r.post.id,text:r.post.text},page}).then(reply=>{
     if(!connected()||generation!==epoch||requestPage!==page||reply.stale)return;
     if(reply.paused){traceProcessing(key,t('tracePaused'));void refresh();return;}if(reply.limited){traceProcessing(key,t('traceLimit'));limited=true;results.set(key,{limited:true});return;}if(reply.inactive){traceProcessing(key,t('traceInactive'));return;}
@@ -161,13 +167,13 @@ export async function start(api){
     countReply(reply);if(reply.skipped&&reply.skipped!=='refusal')stats.lastError=t("m_c42c5260223f")+reply.skipped+'）。';results.set(key,reply);
    }).catch(error=>{if(generation!==epoch||disposed||connectionLost||requestPage!==page)return;if(isDisconnectedError(error)||api.isConnected?.()===false){showConnectionError();return;}if(error.attempted!==false){stats.requests++;stats.failed++;stats.unknown++;}stats.lastError=error.message;traceProcessing(key,t('traceFailed',[error.message]));
     results.set(key,{skipped:error.kind||'error',errorMessage:error.message,attempted:error.attempted===true,provider:error.attempted?state.provider:'',model:error.attempted?state.model:'',elapsedMs:error.elapsedMs});if(error.scope!=='article'){state.ai.stopped=true;state.ai.message=error.message;void refresh();}
-   }).finally(()=>{active--;inflight.delete(key);if(results.size>2000)results.delete(results.keys().next().value);if(!disposed&&!connectionLost&&generation===epoch)scan();else if(!disposed&&!connectionLost)schedule();});
+   }).finally(()=>{active--;inflight.delete(key);if(results.size>2000){const first=results.keys().next().value;results.delete(first);decisionOwners.delete(first);}if(!disposed&&!connectionLost&&generation===epoch)scan();else if(!disposed&&!connectionLost)schedule();});
   }
  }
  async function refresh(){if(!connected())return;try{const next=await api.call('GET');if(disposed||connectionLost)return;
-  if(JSON.stringify([next.settings,next.provider,next.revision])!==JSON.stringify([settings,state.provider,state.revision])){epoch++;results.clear();processingTraces.clear();checks=0;limited=false;released.clear();}
+  if(JSON.stringify([next.settings,next.provider,next.revision])!==JSON.stringify([settings,state.provider,state.revision])){epoch++;results.clear();processingTraces.clear();decisionOwners.clear();checks=0;limited=false;released.clear();}
   const wasPaused=state.ai.stopped||Date.now()<(state.ai.blockedUntil||0),nowPaused=next.ai.stopped||Date.now()<(next.ai.blockedUntil||0);
-  if(wasPaused&&!nowPaused){epoch++;results.clear();processingTraces.clear();checks=0;limited=false;}
+  if(wasPaused&&!nowPaused){epoch++;results.clear();processingTraces.clear();decisionOwners.clear();checks=0;limited=false;}
   if(debugEnabled!==(next.debugEnabled===true))lastLog='';debugEnabled=next.debugEnabled===true;state=next;settings=next.settings;scan();
  }catch{showConnectionError();}}
  const observer=new MutationObserver(changes=>{if(changes.some(r=>!host.contains(r.target)&&r.target!==style))schedule();});
@@ -177,5 +183,5 @@ export async function start(api){
  stopListening=api.listen?.(m=>m?.type==='SNAPSHOT'?snapshot(m.details!==false):m?.type==='PAUSE'?pause():m?.type==='DEBUG_CHANGED'?setDebug(m.enabled):m?.type==='SETTINGS_VISIBILITY'?overlay.setSettingsOpen(m.visible):void refresh())||(()=>{});
  stopDisconnectListening=api.onDisconnected?.(showConnectionError)||(()=>{});
  scan();
- return {scan,refresh,snapshot,pause,root,dispose(){disposed=true;epoch++;observer.disconnect();clearTimeout(scanTimer);clearInterval(timer);window.removeEventListener('scroll',onScroll);window.removeEventListener('focus',onFocus);stopListening();stopDisconnectListening();for(const r of records.values())r.container?.removeAttribute(HIDE);processingTraces.clear();displayTraces.clear();overlay.dispose();style.remove();}};
+ return {scan,refresh,snapshot,pause,root,dispose(){disposed=true;epoch++;observer.disconnect();clearTimeout(scanTimer);clearInterval(timer);window.removeEventListener('scroll',onScroll);window.removeEventListener('focus',onFocus);stopListening();stopDisconnectListening();for(const r of records.values())r.container?.removeAttribute(HIDE);processingTraces.clear();decisionOwners.clear();displayTraces.clear();overlay.dispose();style.remove();}};
 }

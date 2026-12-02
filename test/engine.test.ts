@@ -311,3 +311,18 @@ it.each(['ja','en'])('%sで本文が同じ別IDのポストは1回だけ問い�
   document.querySelectorAll('[data-testid="tweetText"]')[2].textContent='異なる本文に展開';engine.scan();await settle();expect(api.call.mock.calls.filter(c=>c[0]==='DECIDE')).toHaveLength(2);
  }finally{document.documentElement.lang='ja';}
 });
+it('最初の掲載が画面外なら、実際に問い合わせたポストを共有元にする',async()=>{
+ const cell=fixture('同じ本文','123');vi.spyOn(cell.querySelector('article')!,'getBoundingClientRect').mockReturnValue({top:innerHeight+1000,bottom:innerHeight+1200} as DOMRect);
+ cell.insertAdjacentHTML('afterend','<article role="article"><a href="/b/status/456"><time>今</time></a><div data-testid="tweetText">同じ本文</div></article>');
+ const {api}=mock([],true,async()=>({scores:[.95],attempted:true,provider:'jev',elapsedMs:10}));engine=await start(api);await settle();const data=engine.snapshot();
+ expect((api.call.mock.calls as unknown as [string,{post:{id:string}}][]).find(c=>c[0]==='DECIDE')![1].post.id).toBe('456');expect(data.rows[0].source).toContain('456');expect(data.rows[1].source).not.toContain('再利用');expect(data.rows[0].elapsedMs).toBeNull();expect(data.rows[1].elapsedMs).toBe(10);expect(data.diagnostics[data.rows[0].detailsId!].inputOrigin).toBe('shared');expect(data.diagnostics[data.rows[1].detailsId!].inputOrigin).toBe('api');
+});
+it('共有元のリンクがなくても、textという架空のポストIDを表示しない',async()=>{
+ const cell=fixture('同じ本文');cell.querySelector('a')!.remove();cell.insertAdjacentHTML('afterend','<article role="article"><a href="/b/status/456"><time>今</time></a><div data-testid="tweetText">同じ本文</div></article>');
+ const {api}=mock([],true,async()=>({scores:[.95],attempted:true,provider:'jev'}));engine=await start(api);await settle();const data=engine.snapshot();expect(data.rows[1].source).toContain('リンクなし');expect(data.rows[1].source).not.toContain('text');
+});
+it('共有元が観測履歴の上限から外れても、別ポストを実通信元と表示しない',async()=>{
+ const cell=fixture('同じ本文');const {api}=mock([],true,async()=>({scores:[.95],attempted:true,provider:'jev'}));engine=await start(api);await settle();cell.remove();
+ document.body.insertAdjacentHTML('beforeend',Array.from({length:500},(_,i)=>`<article role="article"><a href="/a/status/${1000+i}"><time>今</time></a></article>`).join('')+'<article role="article"><a href="/b/status/456"><time>今</time></a><div data-testid="tweetText">同じ本文</div></article>');engine.scan();await settle();const data=engine.snapshot(),row=data.rows.find(r=>r.postId==='456')!;
+ expect(data.rows.some(r=>r.postId==='123')).toBe(false);expect(row.source).toContain('123');expect(data.diagnostics[row.detailsId!].inputOrigin).toBe('shared');expect(api.call.mock.calls.filter(c=>c[0]==='DECIDE')).toHaveLength(1);
+});

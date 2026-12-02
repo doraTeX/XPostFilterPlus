@@ -1549,5 +1549,8 @@
         "content": "$1"
       }
     }
+  },
+  "sharedDecisionPostWithoutLink": {
+    "message": "without a permalink"
   }
 }
