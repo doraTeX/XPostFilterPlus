@@ -1,16 +1,21 @@
 import {t} from "../shared/i18n";
 import {defaults,validate,SETTINGS,LOCAL,CACHE,HISTORY} from '../shared/settings';
-import {PROVIDERS,providerOf,profileOf,connection,connectionReady,connectionIdentity,connectionOrigin,requestBody,readDecision} from '../shared/ai.js';
+import {PROVIDERS,migrateSnap13,providerOf,profileOf,connection,connectionReady,connectionIdentity,connectionOrigin,requestBody,readDecision} from '../shared/ai.js';
 import {aiError,httpError,failureState} from '../shared/ai-errors.js';
 const TTL=7*86400000;
 export function decisionQuestions(conditions){return Object.fromEntries(conditions.map((condition,i)=>['q'+i,{type:'noul',instructions:t('m_f08dedb7fdef',[condition]),criteria:{true:t('m_e95ab486df20'),false:t('m_64dcac62247a')}}]));}
 export class Controller{
  /** @param {any} store @param {any} transport @param {any} permissions */
- constructor(store,transport,permissions){this.store=store;this.transport=transport;this.permissions=permissions;this.generation=0;this.inflight=new Map();this.active=0;this.waiters=[];this.pages=new Map();this.writes=Promise.resolve();this.checkId=null;}
+ constructor(store,transport,permissions){this.store=store;this.transport=transport;this.permissions=permissions;this.generation=0;this.inflight=new Map();this.active=0;this.waiters=[];this.pages=new Map();this.writes=Promise.resolve();this.checkId=null;
+  this.ready=this.serial(async()=>{
+   const local=(await this.store.get(LOCAL))[LOCAL];
+   if(local){const migrated=migrateSnap13(local);if(migrated!==local)await this.store.set({[LOCAL]:migrated});}
+  });
+ }
  /** @template T @param {()=>Promise<T>} fn @returns {Promise<T>} */
  serial(fn){const r=this.writes.then(fn,fn);this.writes=r.catch(()=>{});return r;}
  async settings(){return validate((await this.store.get(SETTINGS))[SETTINGS]||defaults);}
- async local(){return (await this.store.get(LOCAL))[LOCAL]||{provider:'jev',profiles:{}};}
+ async local(){await this.ready;return (await this.store.get(LOCAL))[LOCAL]||{provider:'jev',profiles:{}};}
  async state(admin=false){
   const settings=await this.settings(),local=await this.local(),configured=connectionReady(local);
   const permitted=configured&&await this.permissions.contains({origins:[connectionOrigin(providerOf(local))]}).catch(()=>false);

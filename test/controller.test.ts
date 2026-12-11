@@ -4,9 +4,9 @@ import {Controller,decisionQuestions} from '../src/background/controller.js';
 import {defaults,SETTINGS,LOCAL,CACHE} from '../src/shared/settings';
 import {aiError} from '../src/shared/ai-errors.js';
 afterEach(()=>vi.unstubAllGlobals());
-function setup(provider='jev',conditions=['宣伝']){
+function setup(provider='jev',conditions=['宣伝'],subqModel?:string){
  vi.stubGlobal('crypto',webcrypto);
- const data:Record<string,any>={[SETTINGS]:{...defaults,aiEnabled:true,aiConditions:conditions},[LOCAL]:{provider,profiles:{jev:{key:'jev-secret'},openai:{key:'openai-secret'},subq:{key:'subq-secret'},clef:{key:'cf-secret',accountId:'a'.repeat(32),model:'clef'}}}};
+ const data:Record<string,any>={[SETTINGS]:{...defaults,aiEnabled:true,aiConditions:conditions},[LOCAL]:{provider,profiles:{jev:{key:'jev-secret'},openai:{key:'openai-secret'},subq:{key:'subq-secret',...(subqModel?{model:subqModel}:{})},clef:{key:'cf-secret',accountId:'a'.repeat(32),model:'clef'}}}};
  const store={get:async(key:string)=>structuredClone({[key]:data[key]}),set:async(value:Record<string,any>)=>{Object.assign(data,structuredClone(value));}};
  const transport=vi.fn().mockResolvedValue({status:200,text:JSON.stringify(provider==='openai'?{answers:[{name:'q0',type:'predicate',probability:.94}]}:{answers:{q0:{...(provider==='subq'?{type:'noul'}:{}),noul:.94}}})});
  const permissions={contains:vi.fn().mockResolvedValue(true)};
@@ -125,4 +125,18 @@ it('キャッシュミス時も新旧キーの検索で保存済みキャッシ�
  const {controller,transport}=setup();const reads=vi.spyOn(controller.store,'get');await controller.decide(post,'p');
  // One lookup snapshot, plus the serialized merge performed by cacheWrite.
  expect(reads.mock.calls.filter(([key])=>key===CACHE)).toHaveLength(2);expect(transport).toHaveBeenCalledTimes(1);
+});
+
+it.each(['subq','openai'])('起動時に%s選択中でも保存済みSnap設定を一度だけ移行し、自動通信しない',async provider=>{
+ const {controller,data,transport}=setup(provider,['宣伝'],'subq-snap-1.2');data[LOCAL].stopped=true;data[LOCAL].blockedUntil=123;const old=structuredClone(data[LOCAL]);
+ await controller.local();expect(data[LOCAL]).toEqual({...old,profiles:{...old.profiles,subq:{...old.profiles.subq,model:'subq-snap-1.3'}}});expect(transport).not.toHaveBeenCalled();
+ const write=vi.spyOn(controller.store,'set');const restarted=new Controller(controller.store,transport,controller.permissions);await restarted.local();expect(write).not.toHaveBeenCalled();
+});
+it('Snap 1.2設定を移行して1.3を送信し、新旧モデルのキャッシュを混ぜない',async()=>{
+ const {controller,data,transport}=setup('subq',['宣伝'],'subq-snap-1.2'),identity=JSON.stringify(['subq','https://api.subq.ai/v1/systemone','subq-snap-1.2']);
+ const oldKey=await controller.hash(JSON.stringify([3,identity,post.text,decisionQuestions(data[SETTINGS].aiConditions)]));
+ const legacyKey=await controller.hash(JSON.stringify([2,identity,post.id,post.text,decisionQuestions(data[SETTINGS].aiConditions)]));
+ data[CACHE]={[oldKey]:{time:Date.now(),scores:[.01],provider:'subq',model:'subq-snap-1.2'},[legacyKey]:{time:Date.now(),scores:[.02],provider:'subq',model:'subq-snap-1.2'}};
+ expect(await controller.decide(post,'page')).toMatchObject({scores:[.94],model:'subq-snap-1.3',cached:false});expect(JSON.parse(transport.mock.calls[0][1].body).model).toBe('subq-snap-1.3');
+ expect(await controller.decide({...post,id:'456'},'page')).toMatchObject({scores:[.94],model:'subq-snap-1.3',cached:true});expect(transport).toHaveBeenCalledTimes(1);
 });

@@ -3,10 +3,21 @@ import {aiError} from './ai-errors.js';
 // 接続設定はこのブラウザ内に保存し、キーを接続先ごとに分離する。
 export const AI_LOCAL='xpf_local_v1';
 export const PROVIDERS={jev:'Jev',openai:'OpenAI Decisions',clef:'Cloudflare Clef',subq:'SubQ Snap'};
+export const SUBQ_MODEL='subq-snap-1.3';
 export function providerOf(local={}){const id=local.provider||'jev';if(!Object.hasOwn(PROVIDERS,id))throw Error(t("m_a8cd8392d278"));return id;}
 export function profileOf(local={},id=providerOf(local)){
  const saved=local.profiles?.[id]||{};
- return {key:id==='jev'?(saved.key??local.key??''):(saved.key||''),accountId:saved.accountId||'',model:saved.model||(id==='jev'?'jev-1.13.0':id==='openai'?'gpt-6-luna':id==='clef'?'clef':id==='subq'?'subq-snap-1.2':'')};
+ // 保存済みの旧モデルも送信・表示・キャッシュ識別のすべてで1.3として扱う。
+ const model=id==='subq'&&(!saved.model||saved.model==='subq-snap-1.2')?SUBQ_MODEL:saved.model;
+ return {key:id==='jev'?(saved.key??local.key??''):(saved.key||''),accountId:saved.accountId||'',model:model||(id==='jev'?'jev-1.13.0':id==='openai'?'gpt-6-luna':id==='clef'?'clef':id==='subq'?SUBQ_MODEL:'')};
+}
+// 起動時に保存データも移行する。他の接続先・APIキー・停止状態は保持する。
+export function migrateSnap13(local={}){
+ const saved=local.profiles?.subq;
+ if(!saved)return local;
+ const model=profileOf(local,'subq').model;
+ if(saved.model===model)return local;
+ return {...local,profiles:{...local.profiles,subq:{...saved,model}}};
 }
 export function connection(local={}){
  const provider=providerOf(local),p=profileOf(local,provider);
