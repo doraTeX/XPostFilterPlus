@@ -34,7 +34,7 @@ Invalid keys, missing permissions, exhausted credit, and provider-wide failures 
 - **OpenAI Decisions:** use an OpenAI API key for a project with the required API access and available credit. Select OpenAI Decisions and save the key.
 - **Cloudflare Clef:** open Workers AI in the [Cloudflare dashboard](https://dash.cloudflare.com/), obtain the account ID and a Workers AI API token with Read and Edit access for that account, then select Clef or Clef-flash in settings. See the [official REST API setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/).
 
-- **SubQ Snap:** create a key in the [SubQ console](https://console.subq.ai/), select SubQ Snap, and grant its connection permission. Uses `subq-snap-1.2`. See the [setup guide](docs/SUBQ_SNAP_SETUP.md).
+- **SubQ Snap:** create a key in the [SubQ console](https://console.subq.ai/), select SubQ Snap, and grant its connection permission. Uses `subq-snap-1.3`. See the [setup guide](docs/SUBQ_SNAP_SETUP.md).
 
 ## Development
 
