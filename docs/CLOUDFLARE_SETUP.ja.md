@@ -34,10 +34,10 @@ X Post Filter PlusでCloudflareのAI判定を使うには、Cloudflareの「ア�
 ## 4. 拡張に入力する
 
 1. X Post Filter Plusの設定を開き、「AIによる除外判定」の「AI判定を利用」をオンにします。
-2. 「利用するAI」の接続先に **Cloudflare Clef / Clef-flash** を選びます。
+2. 「利用するAI」の接続先に **Cloudflare Clef** を選びます。
 3. APIトークン欄に手順3のトークンを入力します。
 4. 「CloudflareアカウントID」に同じアカウントのAccount IDを入力します。
-5. 「モデル」で `clef` または `clef-flash` を選びます。同じアカウントIDとトークンで切り替えられます。
+5. 「モデル」で `clef`、`clef-2`、`clef-flash` から選びます。同じアカウントIDとトークンで切り替えられます。
 6. 「この接続先への通信を許可」を押し、Chromeの確認画面で許可します。
 7. 「興味のないキーワード」を設定し、Xを開きます。
 
@@ -60,3 +60,5 @@ AI判定を有効にすると、ポスト本文と判定条件をCloudflareへ�
 - [本拡張のプライバシーポリシー](PRIVACY_POLICY.ja.md)
 
 Y!News Filter Plusの実機確認済み設定手順を、X Post Filter Plusの入力欄に合わせて記載しています。
+
+保存済みのモデル選択は引き継ぎます。新規設定の初期値は `clef-flash` です。モデル名が未保存の旧接続設定は、従来の `clef` として保持します。

@@ -10,8 +10,8 @@ X Post Filter Plus needs your Cloudflare **account ID** and a **Workers AI API t
    - Account → Workers AI → Read
    - Account → Workers AI → Edit
 6. Under account resources, include the same account selected in step 1. Create the token and copy it.
-7. Open X Post Filter Plus settings, enable **Use AI classification**, and select **Cloudflare Clef / Clef-flash**.
-8. Enter the token and account ID. Choose **clef** or **clef-flash**; both use the same account and token.
+7. Open X Post Filter Plus settings, enable **Use AI classification**, and select **Cloudflare Clef**.
+8. Enter the token and account ID. Choose **clef**, **clef-2**, or **clef-flash**; all use the same account and token.
 9. Select **Allow connections to this provider** and grant Chrome's permission request.
 10. Add one exclusion condition per line and return to X. Settings save automatically.
 
@@ -20,3 +20,5 @@ For HTTP 401 or 403, verify the token, Workers AI permissions, and account resou
 Post text and classification conditions are sent to Cloudflare. Provider terms govern pricing and free allowances.
 
 [Official REST API setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) · [日本語](CLOUDFLARE_SETUP.ja.md) · [Privacy](PRIVACY_POLICY.md)
+
+Existing model selections are preserved. New connections default to `clef-flash`. Older connection profiles with credentials but no saved model keep their previous `clef` behavior.

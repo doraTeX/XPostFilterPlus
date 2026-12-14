@@ -17,7 +17,7 @@ https://x.com/* and https://twitter.com/*: Read post text and author account IDs
 The following AI hosts are optional and accessed only after the user chooses a provider and grants connection permission. They receive post text and classification conditions and return decisions; author metadata is not added.
 https://api.typesafe.ai/*: Jev, authenticated with the user's Jev API key.
 https://api.openai.com/*: OpenAI Decisions, authenticated with the user's OpenAI API key.
-https://api.cloudflare.com/*: Cloudflare Clef (clef or clef-flash), using the user's Cloudflare API token and account ID.
+https://api.cloudflare.com/*: Cloudflare Clef (clef, clef-2, or clef-flash), using the user's Cloudflare API token and account ID.
 
 https://api.subq.ai/*: SubQ Snap, authenticated with the user's SubQ API key.
 

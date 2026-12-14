@@ -17,7 +17,7 @@ https://x.com/* および https://twitter.com/*：ポスト本文と投稿者の
 以下はオプション機能のAI接続先です。利用者が接続先を選択し、通信を許可した後に、ポスト本文・判定条件を送信して結果を受け取ります。投稿者情報を要求に追加しません。
 https://api.typesafe.ai/*：Jev。利用者のJev APIキーで認証します。
 https://api.openai.com/*：OpenAI Decisions。利用者のOpenAI APIキーで認証します。
-https://api.cloudflare.com/*：Cloudflare Clef（clefまたはclef-flash）。利用者のAPIトークンとアカウントIDを使用します。
+https://api.cloudflare.com/*：Cloudflare Clef（clef・clef-2・clef-flash）。利用者のAPIトークンとアカウントIDを使用します。
 
 https://api.subq.ai/*：SubQ Snap。利用者のSubQ APIキーで認証します。
 

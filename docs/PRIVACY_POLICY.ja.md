@@ -8,7 +8,7 @@ Xのページで、表示されたポスト本文、表示枠の追跡に用い�
 
 AI判定を利用すると、ポスト本文と利用者が設定したAI判定条件を、選択した接続先へ送信します。本文に書かれている名前やURLなども本文の一部として送信されます。認証には、その接続先に登録したAPIキーまたはトークンを使います。
 
-接続先はTypeSafe AI（Jev）、OpenAI（Decisions）、Cloudflare（Clef / Clef-flash）、Subquadratic（SubQ Snap）です。接続先の取り扱い・保存期間・料金は、それぞれの規約とプライバシーポリシーに従います。
+接続先はTypeSafe AI（Jev）、OpenAI（Decisions）、Cloudflare（Clef / Clef 2 / Clef-flash）、Subquadratic（SubQ Snap）です。接続先の取り扱い・保存期間・料金は、それぞれの規約とプライバシーポリシーに従います。
 
 開発者のサーバーや広告・解析サービスへの送信は行いません。
 
