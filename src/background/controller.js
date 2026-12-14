@@ -1,6 +1,6 @@
 import {t} from "../shared/i18n";
 import {defaults,validate,SETTINGS,LOCAL,CACHE,HISTORY} from '../shared/settings';
-import {PROVIDERS,migrateSnap13,providerOf,profileOf,connection,connectionReady,connectionIdentity,connectionOrigin,requestBody,readDecision} from '../shared/ai.js';
+import {PROVIDERS,CLEF_MODELS,migrateClefDefault,migrateSnap13,providerOf,profileOf,connection,connectionReady,connectionIdentity,connectionOrigin,requestBody,readDecision} from '../shared/ai.js';
 import {aiError,httpError,failureState} from '../shared/ai-errors.js';
 const TTL=7*86400000;
 export function decisionQuestions(conditions){return Object.fromEntries(conditions.map((condition,i)=>['q'+i,{type:'noul',instructions:t('m_f08dedb7fdef',[condition]),criteria:{true:t('m_e95ab486df20'),false:t('m_64dcac62247a')}}]));}
@@ -9,7 +9,7 @@ export class Controller{
  constructor(store,transport,permissions){this.store=store;this.transport=transport;this.permissions=permissions;this.generation=0;this.inflight=new Map();this.active=0;this.waiters=[];this.pages=new Map();this.writes=Promise.resolve();this.checkId=null;
   this.ready=this.serial(async()=>{
    const local=(await this.store.get(LOCAL))[LOCAL];
-   if(local){const migrated=migrateSnap13(local);if(migrated!==local)await this.store.set({[LOCAL]:migrated});}
+   if(local){const migrated=migrateClefDefault(migrateSnap13(local));if(migrated!==local)await this.store.set({[LOCAL]:migrated});}
   });
  }
  /** @template T @param {()=>Promise<T>} fn @returns {Promise<T>} */
@@ -34,7 +34,7 @@ export class Controller{
   const provider=providerOf(local),profiles={};
   for(const id of Object.keys(PROVIDERS)){const p=profileOf(local,id);profiles[id]={key:p.key.trim(),accountId:p.accountId.trim(),model:id==='clef'?p.model:profileOf({},id).model};}
   if(profiles.clef.accountId&&!/^[a-f\d]{32}$/i.test(profiles.clef.accountId))throw Error(t("m_919e67703e96"));
-  if(!['clef','clef-flash'].includes(profiles.clef.model))throw Error(t("m_710248d6a662"));
+  if(!CLEF_MODELS.includes(profiles.clef.model))throw Error(t("m_710248d6a662"));
   const conn={provider,profiles};
   const changed=connectionIdentity(conn)!==connectionIdentity(old)||profileOf(conn).key!==profileOf(old).key;
   const saved={...old,...conn,verifying:false,revision:(old.revision||0)+1,...(changed?{stopped:false,failures:0,blockedUntil:0,lastError:'',errorAdvice:'',verifying:false,connectionCheck:null}:{})};

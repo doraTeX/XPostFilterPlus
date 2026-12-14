@@ -4,9 +4,9 @@ import {start} from '../src/content/engine.js';
 import {defaults,validate} from '../src/shared/settings';
 let dashboard:Awaited<ReturnType<typeof mountDashboard>>|undefined;
 afterEach(()=>{dashboard?.dispose();dashboard=undefined;document.body.replaceChildren();vi.restoreAllMocks();});
-async function setup(){
+async function setup(clefProfile:any={key:'saved-clef',accountId:'a'.repeat(32),model:'clef'}){
  let notify=()=>{};
- let state:any={settings:{...defaults,aiEnabled:true},local:{provider:'jev',profiles:{jev:{key:'saved-jev'},openai:{key:'saved-openai'},clef:{key:'saved-clef',accountId:'a'.repeat(32),model:'clef'}}},history:[],ai:{ready:true,stopped:false,blockedUntil:0}};
+ let state:any={settings:{...defaults,aiEnabled:true},local:{provider:'jev',profiles:{jev:{key:'saved-jev'},openai:{key:'saved-openai'},clef:clefProfile}},history:[],ai:{ready:true,stopped:false,blockedUntil:0}};
  const api={call:vi.fn(async(type:string,data?:any)=>{if(type==='SAVE'){state={...state,settings:validate(data.settings),local:structuredClone(data.local)};}if(type==='PERMISSION')return true;return structuredClone(state);}),onChange:(fn:()=>void)=>{notify=fn;}};
  const root=document.createElement('div');document.body.append(root);dashboard=await mountDashboard(root,api);return {root,api,notify:()=>notify()};
 }
@@ -178,4 +178,18 @@ it.each(['ja','en'])('%sでSubQを選び、専用キーを保存して接続許�
   click(root,lang==='ja'?'この接続先への通信を許可':'Allow connections to this provider');await vi.waitFor(()=>expect(api.call).toHaveBeenCalledWith('PERMISSION',{provider:'subq'}));
   provider.value='jev';provider.dispatchEvent(new Event('change',{bubbles:true}));await dashboard!.save();expect(api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].local.profiles.subq.key).toBe('subq-only');
  }finally{document.documentElement.lang='ja';}
+});
+
+it.each(['ja','en'])('%sでClef 2を選んで保存し、他の接続先へ切り替えてもモデルと認証を保持する',async lang=>{
+ document.documentElement.lang=lang;try{
+  const {root,api}=await setup(),provider=root.querySelector<HTMLSelectElement>(lang==='ja'?'[aria-label="利用するAI"]':'[aria-label="AI provider"]')!;
+  provider.value='clef';provider.dispatchEvent(new Event('change',{bubbles:true}));const model=root.querySelector<HTMLSelectElement>(lang==='ja'?'[aria-label="Clefモデル"]':'[aria-label="Clef model"]')!;
+  expect(Array.from(model.options).map(o=>o.value)).toEqual(['clef','clef-2','clef-flash']);expect(model.value).toBe('clef');model.value='clef-2';model.dispatchEvent(new Event('change',{bubbles:true}));await dashboard!.save();
+  for(const id of ['jev','clef']){provider.value=id;provider.dispatchEvent(new Event('change',{bubbles:true}));await dashboard!.save();}
+  expect(model.value).toBe('clef-2');expect(api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].local.profiles.clef).toMatchObject({model:'clef-2',key:'saved-clef',accountId:'a'.repeat(32)});
+ }finally{document.documentElement.lang='ja';}
+});
+it.each(['clef-flash',undefined])('保存済みモデル%jを表示し、新規設定だけClef-flashを初期選択する',async savedModel=>{
+ const {root,api}=await setup(savedModel?{key:'saved-clef',accountId:'a'.repeat(32),model:savedModel}:{}),provider=root.querySelector<HTMLSelectElement>('[aria-label="利用するAI"]')!;
+ provider.value='clef';provider.dispatchEvent(new Event('change',{bubbles:true}));expect(root.querySelector<HTMLSelectElement>('[aria-label="Clefモデル"]')!.value).toBe('clef-flash');await dashboard!.save();expect(api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].local.profiles.clef.model).toBe('clef-flash');
 });

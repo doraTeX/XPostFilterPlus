@@ -2,7 +2,7 @@ import {createDisplayNameEditor} from './display-name-editor';
 import {renderJSON} from '../shared/json-highlight.js';
 import {t} from "../shared/i18n";
 import {defaults,validate,cleanRows,type Settings} from '../shared/settings';
-import {PROVIDERS,profileOf} from '../shared/ai.js';
+import {PROVIDERS,CLEF_MODELS,profileOf} from '../shared/ai.js';
 import {decisionTSV,reportRecords} from '../shared/report';
 import './style.css';
 type API={call:(type:string,data?:Record<string,unknown>)=>Promise<any>;confirm?:(message:string)=>Promise<boolean>;copy?:(text:string)=>Promise<void>;onChange?:(fn:()=>void)=>void|(()=>void)};
@@ -52,10 +52,10 @@ export async function mountDashboard(root:HTMLElement,api:API){
  const aiSection=h('details','',contentFilter,'ai-section');aiSection.open=true;const summary=h('summary','',aiSection);h('span',t("m_f2fabf3ccebe"),summary);const enabled=toggle('aiEnabled',t("m_70c9d2e26bef"),summary,'ai-toggle');enabled.parentElement!.addEventListener('click',e=>e.stopPropagation());enabled.parentElement!.addEventListener('keydown',e=>e.stopPropagation());
  const warning=h('p','',aiSection,'warning');warning.setAttribute('role','status');const controls=h('fieldset','',aiSection,'ai-controls');h('p',t("m_66b034a88966"),controls,'hint');h('h3',t("m_29b1bd8c30b4"),controls);const conditions=h('textarea','',controls,'ai-conditions');conditions.value=snapshot.settings.aiConditions.join('\n');conditions.placeholder=t("m_c567a66f1b0d");conditions.setAttribute('aria-label',t("m_f19a628b305a"));fields.aiConditions=conditions;
  const threshold=numeric('aiThreshold',t("m_b3d58f8109db"),controls,.5,1,'.01',t("m_88eca0539bb2"));threshold.parentElement!.classList.add('threshold-row');const thresholdHelp=h('p',t('thresholdHelp'),controls,'hint');thresholdHelp.id='ai-threshold-help';threshold.setAttribute('aria-describedby',thresholdHelp.id);toggle('aiShowProgress',t("m_29c6afb28ee3"),controls);
- const connection=h('div','',controls,'ai-connection');h('h3',t("m_95374020a031"),connection);const providerLabel=h('label',t("m_3dee590a0234"),connection,'field'),provider=h('select','',providerLabel);provider.setAttribute('aria-label',t("m_95374020a031"));for(const [id,name]of Object.entries(PROVIDERS)){const e=h('option',id==='clef'?'Cloudflare Clef / Clef-flash':name,provider);e.value=id;}provider.value=shown;
+ const connection=h('div','',controls,'ai-connection');h('h3',t("m_95374020a031"),connection);const providerLabel=h('label',t("m_3dee590a0234"),connection,'field'),provider=h('select','',providerLabel);provider.setAttribute('aria-label',t("m_95374020a031"));for(const [id,name]of Object.entries(PROVIDERS)){const e=h('option',name,provider);e.value=id;}provider.value=shown;
  const keyRow=h('div','',connection,'key-row'),key=h('input','',keyRow);key.type='password';key.autocomplete='off';
  button(t("m_ff40a07e07b3"),keyRow,async()=>{if(!await confirmAction(t("m_de0816547834")))return;local.profiles[shown].key='';key.value='';renderConnection();await save();},'danger');
- const accountLabel=h('label',t("m_38f3bf221146"),connection,'field'),account=h('input','',accountLabel);account.type='text';account.setAttribute('aria-label',t("m_38f3bf221146"));const modelLabel=h('label',t("m_94591749a325"),connection,'field'),model=h('select','',modelLabel);model.setAttribute('aria-label',t("m_d65e65af6cb5"));for(const name of ['clef','clef-flash']){const e=h('option',name,model);e.value=name;}
+ const accountLabel=h('label',t("m_38f3bf221146"),connection,'field'),account=h('input','',accountLabel);account.type='text';account.setAttribute('aria-label',t("m_38f3bf221146"));const modelLabel=h('label',t("m_94591749a325"),connection,'field'),model=h('select','',modelLabel);model.setAttribute('aria-label',t("m_d65e65af6cb5"));for(const name of CLEF_MODELS){const e=h('option',name,model);e.value=name;}
  const hint=h('p','',connection,'hint');const permission=button(t("m_5abfcc6eae10"),connection,async()=>{captureConnection();const granted=await api.call('PERMISSION',{provider:shown});if(granted){snapshot=await api.call('GET');renderState();}status.textContent=granted?t("m_c9b495cb4c94"):t("m_f023b662bf8b");});
  h('p',t("m_770425c26f24"),controls,'hint');
  const notice=h('p',t("m_81efdccf9610"),aiSection,'notice');notice.setAttribute('role','status');

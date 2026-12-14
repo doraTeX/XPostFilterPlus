@@ -140,3 +140,16 @@ it('Snap 1.2設定を移行して1.3を送信し、新旧モデルのキャッ�
  expect(await controller.decide(post,'page')).toMatchObject({scores:[.94],model:'subq-snap-1.3',cached:false});expect(JSON.parse(transport.mock.calls[0][1].body).model).toBe('subq-snap-1.3');
  expect(await controller.decide({...post,id:'456'},'page')).toMatchObject({scores:[.94],model:'subq-snap-1.3',cached:true});expect(transport).toHaveBeenCalledTimes(1);
 });
+
+it('Clef 2の選択を保存して送信し、他モデルのキャッシュを流用せず、戻せば再利用する',async()=>{
+ const {controller,data,transport}=setup('clef');await controller.decide(post,'page');let before=await controller.state(true);
+ await controller.save(before.settings,{...data[LOCAL],profiles:{...data[LOCAL].profiles,clef:{...data[LOCAL].profiles.clef,model:'clef-2'}}});
+ expect(data[LOCAL].profiles.clef).toMatchObject({key:'cf-secret',model:'clef-2'});expect(await controller.decide(post,'page')).toMatchObject({model:'clef-2',cached:false});
+ expect(transport.mock.calls[1][0]).toContain('/@cf/cloudflare/clef-2');expect(JSON.parse(transport.mock.calls[1][1].body).model).toBe('clef-2');expect((await controller.decide(post,'page')).cached).toBe(true);
+ before=await controller.state(true);await controller.save(before.settings,{...data[LOCAL],profiles:{...data[LOCAL].profiles,clef:{...data[LOCAL].profiles.clef,model:'clef'}}});expect((await controller.decide(post,'page')).cached).toBe(true);expect(transport).toHaveBeenCalledTimes(2);
+});
+it('モデル名が未保存の旧Cloudflare接続は起動時にClefとして保存し、勝手に通信しない',async()=>{
+ const {controller,data,transport}=setup('openai',['宣伝'],'subq-snap-1.3');delete data[LOCAL].profiles.clef.model;const old=structuredClone(data[LOCAL]);await controller.local();
+ expect(data[LOCAL]).toEqual({...old,profiles:{...old.profiles,clef:{...old.profiles.clef,model:'clef'}}});expect(transport).not.toHaveBeenCalled();
+ const writes=vi.spyOn(controller.store,'set'),again=new Controller(controller.store,transport,controller.permissions);await again.local();expect(writes).not.toHaveBeenCalled();
+});

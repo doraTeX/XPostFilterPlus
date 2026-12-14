@@ -265,7 +265,7 @@ it('通常設定の旧aiDebugは使わず、タブ内の通知でのみ継続Con
  output.mockClear();receive({type:'DEBUG_CHANGED',enabled:false});engine.scan();expect(output).not.toHaveBeenCalled();expect(engine.snapshot().debugEnabled).toBe(false);
 });
 
-it.each([['jev','jev-1.13.0'],['openai','gpt-6-luna'],['clef','clef'],['clef','clef-flash']])('未取得でも%s / %sを表示し、実送信本文の記録を作らない',async(provider,model)=>{
+it.each([['jev','jev-1.13.0'],['openai','gpt-6-luna'],['clef','clef'],['clef','clef-2'],['clef','clef-flash']])('未取得でも%s / %sを表示し、実送信本文の記録を作らない',async(provider,model)=>{
  fixture('判定する本文');const {api,state}=mock([],true,()=>new Promise(()=>{}));state.provider=provider;state.model=model;engine=await start(api);
  const data=engine.snapshot(),row=data.rows[0];expect(row).toMatchObject({provider,model,providerPlanned:true,score:null,kind:'pending-row',elapsedMs:null});expect(row.reason).toContain('判定処理中');expect(data.diagnostics[row.detailsId!].sentText).toBeNull();
 });
