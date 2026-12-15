@@ -12,3 +12,5 @@ An invalid key or missing connection permission turns the AI section pink and di
 The extension sends post text and classification conditions to TypeSafe AI. Fees follow your agreement with the provider. API keys remain in local extension storage.
 
 [日本語](JEV_SETUP.ja.md) · [Privacy](PRIVACY_POLICY.md)
+
+The model is `jev-1.14.0`. Saved 1.13 profiles and legacy API keys migrate automatically. Old-model caches are not reused; check decisions against your existing thresholds after updating.
