@@ -1,11 +1,11 @@
 # Chrome Web Store 申請用素材
 
-- `submission-0.2.2.md`：0.2.2の申請手順と更新する欄。
+- `submission-0.2.3.md`：0.2.3の申請手順と更新する欄。
 - `privacy-tab-ja.txt` / `privacy-tab-en.txt`：プライバシー欄の文面・チェック項目。
 - 掲載説明全文：`../docs/STORE_LISTING.ja.md` / `../docs/STORE_LISTING.md`。
-- 更新内容：`../docs/RELEASE_NOTES_0.2.2.md`。
+- 更新内容：`../docs/RELEASE_NOTES_0.2.3.md`。
 
-申請用ZIP・文面のコピーは、repo外の `$dr1/XPostFilterPlus-0.2.2-submission/` に揃えます。審査への提出は別途ユーザーの指示を受けて行います。
+申請用ZIP・文面のコピーは、repo外の `$dr1/XPostFilterPlus-0.2.3-submission/` に揃えます。審査への提出は別途ユーザーの指示を受けて行います。
 
 ## スクリーンショット
 
