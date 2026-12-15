@@ -6,7 +6,7 @@ import {aiError} from '../src/shared/ai-errors.js';
 afterEach(()=>vi.unstubAllGlobals());
 function setup(provider='jev',conditions=['宣伝'],subqModel?:string){
  vi.stubGlobal('crypto',webcrypto);
- const data:Record<string,any>={[SETTINGS]:{...defaults,aiEnabled:true,aiConditions:conditions},[LOCAL]:{provider,profiles:{jev:{key:'jev-secret'},openai:{key:'openai-secret'},subq:{key:'subq-secret',...(subqModel?{model:subqModel}:{})},clef:{key:'cf-secret',accountId:'a'.repeat(32),model:'clef'}}}};
+ const data:Record<string,any>={[SETTINGS]:{...defaults,aiEnabled:true,aiConditions:conditions},[LOCAL]:{provider,profiles:{jev:{key:'jev-secret',model:'jev-1.14.0'},openai:{key:'openai-secret'},subq:{key:'subq-secret',...(subqModel?{model:subqModel}:{})},clef:{key:'cf-secret',accountId:'a'.repeat(32),model:'clef'}}}};
  const store={get:async(key:string)=>structuredClone({[key]:data[key]}),set:async(value:Record<string,any>)=>{Object.assign(data,structuredClone(value));}};
  const transport=vi.fn().mockResolvedValue({status:200,text:JSON.stringify(provider==='openai'?{answers:[{name:'q0',type:'predicate',probability:.94}]}:{answers:{q0:{...(provider==='subq'?{type:'noul'}:{}),noul:.94}}})});
  const permissions={contains:vi.fn().mockResolvedValue(true)};
@@ -98,7 +98,7 @@ it('異なる投稿ID・タブでも同じ本文は進行中の通信と保存�
  expect((await controller.decide({...post,id:'789'},'page1')).cached).toBe(true);expect(transport).toHaveBeenCalledTimes(1);expect(Object.keys(data[CACHE])).toHaveLength(1);
 });
 it('旧ID付きキャッシュを再利用して本文単位へ移行し、別IDにも使う',async()=>{
- const {controller,data,transport}=setup(),{connectionIdentity}=await import('../src/shared/ai.js');const key=await controller.hash(JSON.stringify([2,connectionIdentity(data[LOCAL]),post.id,post.text,decisionQuestions(data[SETTINGS].aiConditions)]));data[CACHE]={[key]:{time:Date.now(),scores:[.91],provider:'jev',model:'jev-1.13.0'}};
+ const {controller,data,transport}=setup(),{connectionIdentity}=await import('../src/shared/ai.js');const key=await controller.hash(JSON.stringify([2,connectionIdentity(data[LOCAL]),post.id,post.text,decisionQuestions(data[SETTINGS].aiConditions)]));data[CACHE]={[key]:{time:Date.now(),scores:[.91],provider:'jev',model:'jev-1.14.0'}};
  expect((await controller.decide(post,'page')).scores).toEqual([.91]);expect((await controller.decide({...post,id:'456'},'page')).cached).toBe(true);expect(transport).not.toHaveBeenCalled();expect(Object.keys(data[CACHE])).toHaveLength(1);expect(data[CACHE][key]).toBeUndefined();
 });
 it('本文の展開・条件の変更は共有せず新しく問い合わせる',async()=>{
@@ -152,4 +152,11 @@ it('モデル名が未保存の旧Cloudflare接続は起動時にClefとして�
  const {controller,data,transport}=setup('openai',['宣伝'],'subq-snap-1.3');delete data[LOCAL].profiles.clef.model;const old=structuredClone(data[LOCAL]);await controller.local();
  expect(data[LOCAL]).toEqual({...old,profiles:{...old.profiles,clef:{...old.profiles.clef,model:'clef'}}});expect(transport).not.toHaveBeenCalled();
  const writes=vi.spyOn(controller.store,'set'),again=new Controller(controller.store,transport,controller.permissions);await again.local();expect(writes).not.toHaveBeenCalled();
+});
+
+it('Jev 1.13を起動時に1.14へ永続移行し、1.13のキャッシュを再利用しない',async()=>{
+ const {controller,data,transport}=setup();data[LOCAL].profiles.jev.model='jev-1.13.0';const identity=JSON.stringify(['jev','https://api.typesafe.ai/v1/systemone','jev-1.13.0']);
+ const key=await controller.hash(JSON.stringify([3,identity,post.text,decisionQuestions(data[SETTINGS].aiConditions)]));data[CACHE]={[key]:{time:Date.now(),scores:[.01],provider:'jev',model:'jev-1.13.0'}};
+ await controller.local();expect(data[LOCAL].profiles.jev).toEqual({key:'jev-secret',model:'jev-1.14.0'});expect(transport).not.toHaveBeenCalled();expect(await controller.decide(post,'p')).toMatchObject({model:'jev-1.14.0',scores:[.94],cached:false});expect(JSON.parse(transport.mock.calls[0][1].body).model).toBe('jev-1.14.0');
+ expect((await controller.decide(post,'p')).cached).toBe(true);expect(transport).toHaveBeenCalledTimes(1);const writes=vi.spyOn(controller.store,'set'),again=new Controller(controller.store,transport,controller.permissions);await again.local();expect(writes).not.toHaveBeenCalled();
 });

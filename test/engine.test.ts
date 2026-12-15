@@ -10,7 +10,7 @@ function fixture(body='セール実施中',id='123'){
  return document.querySelector('[data-testid="cellInnerDiv"]')!;
 }
 function mock(rows=['セール'],ai=false,decide:()=>Promise<any>=async()=>({scores:[.95]})){
- const state={debugEnabled:false,settings:{...defaults,rows,aiEnabled:ai,aiConditions:['宣伝']},provider:'jev',model:'jev-1.13.0',revision:1,ai:{ready:true,verifying:false,stopped:false,blockedUntil:0}};
+ const state={debugEnabled:false,settings:{...defaults,rows,aiEnabled:ai,aiConditions:['宣伝']},provider:'jev',model:'jev-1.14.0',revision:1,ai:{ready:true,verifying:false,stopped:false,blockedUntil:0}};
  const api={call:vi.fn(async(type:string)=>type==='GET'?structuredClone(state):type==='DECIDE'?decide():undefined),listen:()=>()=>{}};
  return {api,state};
 }
@@ -132,7 +132,7 @@ it('AIがOFFなら通常表示に分類し、キーワードによる除外は�
 it.each([true,false])('AIがONで結果がなければ接続準備=%sでも未取得に分類する',async ready=>{
  fixture();const {api,state}=mock([],true,()=>new Promise(()=>{}));state.ai.ready=ready;
  engine=await start(api);await settle();
- expect(engine.snapshot().rows[0]).toMatchObject({kind:'pending-row',provider:'jev',model:'jev-1.13.0',score:null});
+ expect(engine.snapshot().rows[0]).toMatchObject({kind:'pending-row',provider:'jev',model:'jev-1.14.0',score:null});
  expect(engine.snapshot().summary.pending).toBe(1);
 });
 it('キーワードで非表示にし、ツールチップの条件ごとに一時解除・再適用できる',async()=>{
@@ -224,11 +224,11 @@ it.each(['pause','disabled'])('%sでAIを使わない通常ポストは未取得
 it('通信中に全件一時表示へ切り替えたら通常表示に分類し、再開後は取得した結果を使う',async()=>{
  fixture('AIで判定する本文');let resolve!:(reply:any)=>void;const {api}=mock([],true,()=>new Promise(r=>resolve=r));engine=await start(api);await settle();
  expect(engine.snapshot().rows[0].kind).toBe('pending-row');engine.pause();expect(engine.snapshot().summary.pending).toBe(0);expect(engine.snapshot().rows[0].kind).toBe('other-row');
- resolve({scores:[.95],provider:'jev',model:'jev-1.13.0'});await settle();const row=engine.snapshot().rows[0];expect(row).toMatchObject({kind:'other-row',aiUsage:'paused',provider:'jev',score:.95,display:'表示'});
+ resolve({scores:[.95],provider:'jev',model:'jev-1.14.0'});await settle();const row=engine.snapshot().rows[0];expect(row).toMatchObject({kind:'other-row',aiUsage:'paused',provider:'jev',score:.95,display:'表示'});
  engine.pause();expect(engine.snapshot().rows[0].kind).toBe('excluded-row');expect(api.call.mock.calls.filter(([type])=>type==='DECIDE')).toHaveLength(1);
 });
 it('AI判定の時刻・処理と表示のログ・実際の本文を詳細へ引き継ぎ、軽量取得には載せない',async()=>{
- const text='先頭'.repeat(600)+'\n送信本文の末尾';fixture(text);const {api}=mock([],true,async()=>({scores:[.95],provider:'jev',model:'jev-1.13.0',attempted:true}));engine=await start(api);await settle();
+ const text='先頭'.repeat(600)+'\n送信本文の末尾';fixture(text);const {api}=mock([],true,async()=>({scores:[.95],provider:'jev',model:'jev-1.14.0',attempted:true}));engine=await start(api);await settle();
  const data=engine.snapshot(),row=data.rows[0],detail=data.diagnostics[row.detailsId!];expect(row.text).toBe(text.slice(0,1000));expect(detail.postText).toBeUndefined();expect(detail.sentText).toBe(text);expect(detail.lastProcessedAt).toMatch(/^\d{4}-/);expect(row.providerPlanned).toBe(false);expect(detail.processingError).toBe(false);expect(detail.processingLog.join('\n')).toContain('判定完了');expect(detail.displayLog.join('\n')).toContain('非表示');expect(row.aiEnabled).toBe(true);
  expect(engine.snapshot(false).diagnostics).toEqual({});expect(engine.snapshot(false).rows).toEqual([]);
  const count=detail.displayLog.length;engine.scan();engine.scan();expect(engine.snapshot().diagnostics[row.detailsId!].displayLog).toHaveLength(count);
@@ -265,7 +265,7 @@ it('通常設定の旧aiDebugは使わず、タブ内の通知でのみ継続Con
  output.mockClear();receive({type:'DEBUG_CHANGED',enabled:false});engine.scan();expect(output).not.toHaveBeenCalled();expect(engine.snapshot().debugEnabled).toBe(false);
 });
 
-it.each([['jev','jev-1.13.0'],['openai','gpt-6-luna'],['clef','clef'],['clef','clef-2'],['clef','clef-flash']])('未取得でも%s / %sを表示し、実送信本文の記録を作らない',async(provider,model)=>{
+it.each([['jev','jev-1.14.0'],['openai','gpt-6-luna'],['clef','clef'],['clef','clef-2'],['clef','clef-flash']])('未取得でも%s / %sを表示し、実送信本文の記録を作らない',async(provider,model)=>{
  fixture('判定する本文');const {api,state}=mock([],true,()=>new Promise(()=>{}));state.provider=provider;state.model=model;engine=await start(api);
  const data=engine.snapshot(),row=data.rows[0];expect(row).toMatchObject({provider,model,providerPlanned:true,score:null,kind:'pending-row',elapsedMs:null});expect(row.reason).toContain('判定処理中');expect(data.diagnostics[row.detailsId!].sentText).toBeNull();
 });
@@ -286,7 +286,7 @@ it('チップから設定を開いた後や別の画面からフォーカスが�
 
 it.each(['off','pending','api','cached','shared','keyword'])('%sの長文を条件ごとに複製せず、未送信と送信記録を区別して末尾まで検索する',async mode=>{
  const text='先頭'.repeat(2500)+'末尾検索語';fixture(text);
- const {api,state}=mock(mode==='keyword'?['先頭']:[],!['off','keyword'].includes(mode),()=>mode==='pending'?new Promise(()=>{}):Promise.resolve({scores:Array(10).fill(.1),provider:'jev',model:'jev-1.13.0',attempted:mode==='api',cached:mode==='cached',shared:mode==='shared'}));
+ const {api,state}=mock(mode==='keyword'?['先頭']:[],!['off','keyword'].includes(mode),()=>mode==='pending'?new Promise(()=>{}):Promise.resolve({scores:Array(10).fill(.1),provider:'jev',model:'jev-1.14.0',attempted:mode==='api',cached:mode==='cached',shared:mode==='shared'}));
  state.settings.aiConditions=Array.from({length:10},(_,i)=>'条件'+i);engine=await start(api);await settle();
  const data=engine.snapshot(),known=['api','cached','shared'].includes(mode),detail=data.diagnostics[data.rows[0].detailsId!];
  expect(data.rows).toHaveLength(mode==='keyword'?1:10);expect(data.rows.every(row=>row.text===text.slice(0,1000))).toBe(true);expect(Object.keys(data.diagnostics)).toHaveLength(1);
