@@ -13,4 +13,6 @@ The extension sends post text and classification conditions to TypeSafe AI. Fees
 
 [日本語](JEV_SETUP.ja.md) · [Privacy](PRIVACY_POLICY.md)
 
-The model is `jev-1.14.0`. Saved 1.13 profiles and legacy API keys migrate automatically. Old-model caches are not reused; check decisions against your existing thresholds after updating.
+The model is pinned to `jev-1.16.0` (LTSafe), with a guaranteed lifespan of at least 24 months through December 16, 2028. Saved 1.13/1.14 profiles and legacy API keys migrate automatically. Old-model caches are not reused; check decisions against your existing thresholds after updating.
+
+- [TypeSafe: models and LTSafe support](https://docs.typesafe.ai/models)
