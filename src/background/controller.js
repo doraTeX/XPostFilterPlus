@@ -1,6 +1,6 @@
 import {t} from "../shared/i18n";
 import {defaults,validate,SETTINGS,LOCAL,CACHE,HISTORY} from '../shared/settings';
-import {PROVIDERS,CLEF_MODELS,migrateClefDefault,migrateSnap13,migrateJev116,providerOf,profileOf,connection,connectionReady,connectionIdentity,connectionOrigin,requestBody,readDecision} from '../shared/ai.js';
+import {PROVIDERS,CLEF_MODELS,migrateClefDefault,migrateSnap13,migrateJev116,providerOf,profileOf,connection,connectionReady,connectionIdentity,connectionOrigin,requestBody,readDecision,authHeaders} from '../shared/ai.js';
 import {aiError,httpError,failureState} from '../shared/ai-errors.js';
 const TTL=7*86400000;
 export function decisionQuestions(conditions){return Object.fromEntries(conditions.map((condition,i)=>['q'+i,{type:'noul',instructions:t('m_f08dedb7fdef',[condition]),criteria:{true:t('m_e95ab486df20'),false:t('m_64dcac62247a')}}]));}
@@ -116,7 +116,7 @@ export class Controller{
   const questions=decisionQuestions(conditions);
   try{
    if(!await this.permissions.contains({origins:[connectionOrigin(provider)]}))throw aiError(provider,'permission');
-   const r=await this.transport(c.url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.key},body:JSON.stringify(requestBody(c,post.text,questions))});
+   const r=await this.transport(c.url,{method:'POST',headers:{'Content-Type':'application/json',...authHeaders(c)},body:JSON.stringify(requestBody(c,post.text,questions))});
    if(stale())return {stale:true};
    if(r.status!==200){const error=httpError(provider,r.status,r.text);error.retry=r.retry;throw error;}
    let parsed;try{parsed=JSON.parse(r.text);}catch{throw aiError(provider,'format');}

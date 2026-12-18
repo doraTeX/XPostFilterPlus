@@ -193,3 +193,13 @@ it.each(['clef-flash',undefined])('保存済みモデル%jを表示し、新規�
  const {root,api}=await setup(savedModel?{key:'saved-clef',accountId:'a'.repeat(32),model:savedModel}:{}),provider=root.querySelector<HTMLSelectElement>('[aria-label="利用するAI"]')!;
  provider.value='clef';provider.dispatchEvent(new Event('change',{bubbles:true}));expect(root.querySelector<HTMLSelectElement>('[aria-label="Clefモデル"]')!.value).toBe('clef-flash');await dashboard!.save();expect(api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].local.profiles.clef.model).toBe('clef-flash');
 });
+
+it.each(['ja','en'])('%sでGeminiを選び、専用キーを保存して接続許可を要求できる',async lang=>{
+ document.documentElement.lang=lang;try{
+  const {root,api}=await setup(),provider=root.querySelector<HTMLSelectElement>(lang==='ja'?'[aria-label="利用するAI"]':'[aria-label="AI provider"]')!;
+  provider.value='gemini';provider.dispatchEvent(new Event('change',{bubbles:true}));const key=root.querySelector<HTMLInputElement>(lang==='ja'?'[aria-label="Gemini APIキー"]':'[aria-label="Gemini API key"]')!;expect(key).not.toBeNull();expect(key.value).toBe('');key.value='gemini-only';key.dispatchEvent(new Event('input',{bubbles:true}));await dashboard!.save();
+  const saved=api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].local;expect(saved.provider).toBe('gemini');expect(saved.profiles.gemini).toMatchObject({key:'gemini-only',model:'gemini-decision-2'});expect(saved.profiles.jev.key).toBe('saved-jev');
+  click(root,lang==='ja'?'この接続先への通信を許可':'Allow connections to this provider');await vi.waitFor(()=>expect(api.call).toHaveBeenCalledWith('PERMISSION',{provider:'gemini'}));
+  provider.value='jev';provider.dispatchEvent(new Event('change',{bubbles:true}));await dashboard!.save();expect(api.call.mock.calls.filter(c=>c[0]==='SAVE').at(-1)![1].local.profiles.gemini.key).toBe('gemini-only');
+ }finally{document.documentElement.lang='ja';}
+});

@@ -988,7 +988,7 @@
     "message": "X Post Filter Plus"
   },
   "extDescription": {
-    "message": "X（旧Twitter）のポストをキーワード・投稿者・AIで非表示にする非公式拡張です。Jev、OpenAI Decisions、Cloudflare Clef、SubQ Snap対応。"
+    "message": "X（旧Twitter）のポストをキーワード・投稿者・AIで非表示にする非公式拡張です。Jev、OpenAI Decisions、Cloudflare Clef、SubQ Snap、Gemini Decisions対応。"
   },
   "actionTitle": {
     "message": "X Post Filter Plus 設定"
@@ -1552,5 +1552,11 @@
   },
   "sharedDecisionPostWithoutLink": {
     "message": "リンクなし"
+  },
+  "geminiApiKey": {
+    "message": "Gemini APIキー"
+  },
+  "geminiKeyHint": {
+    "message": "Google AI StudioのGemini APIキーを使用します。無料枠では送信内容がGoogleのサービス改善に利用される場合があります。"
   }
 }

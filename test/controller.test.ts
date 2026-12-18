@@ -6,9 +6,9 @@ import {aiError} from '../src/shared/ai-errors.js';
 afterEach(()=>vi.unstubAllGlobals());
 function setup(provider='jev',conditions=['宣伝'],subqModel?:string){
  vi.stubGlobal('crypto',webcrypto);
- const data:Record<string,any>={[SETTINGS]:{...defaults,aiEnabled:true,aiConditions:conditions},[LOCAL]:{provider,profiles:{jev:{key:'jev-secret',model:'jev-1.16.0'},openai:{key:'openai-secret'},subq:{key:'subq-secret',...(subqModel?{model:subqModel}:{})},clef:{key:'cf-secret',accountId:'a'.repeat(32),model:'clef'}}}};
+ const data:Record<string,any>={[SETTINGS]:{...defaults,aiEnabled:true,aiConditions:conditions},[LOCAL]:{provider,profiles:{gemini:{key:'gemini-secret'},jev:{key:'jev-secret',model:'jev-1.16.0'},openai:{key:'openai-secret'},subq:{key:'subq-secret',...(subqModel?{model:subqModel}:{})},clef:{key:'cf-secret',accountId:'a'.repeat(32),model:'clef'}}}};
  const store={get:async(key:string)=>structuredClone({[key]:data[key]}),set:async(value:Record<string,any>)=>{Object.assign(data,structuredClone(value));}};
- const transport=vi.fn().mockResolvedValue({status:200,text:JSON.stringify(provider==='openai'?{answers:[{name:'q0',type:'predicate',probability:.94}]}:{answers:{q0:{...(provider==='subq'?{type:'noul'}:{}),noul:.94}}})});
+ const transport=vi.fn().mockResolvedValue({status:200,text:JSON.stringify(provider==='openai'?{answers:[{name:'q0',type:'predicate',probability:.94}]}:{answers:{q0:{...(['subq','gemini'].includes(provider)?{type:'noul'}:{}),noul:.94}}})});
  const permissions={contains:vi.fn().mockResolvedValue(true)};
  const controller=new Controller(store,transport,permissions);
  return {controller,data,transport,permissions};
@@ -159,4 +159,20 @@ it.each(['jev-1.13.0','jev-1.14.0'])('Jev %sを起動時に1.16へ永続移行�
  const key=await controller.hash(JSON.stringify([3,identity,post.text,decisionQuestions(data[SETTINGS].aiConditions)]));data[CACHE]={[key]:{time:Date.now(),scores:[.01],provider:'jev',model}};
  await controller.local();expect(data[LOCAL].profiles.jev).toEqual({key:'jev-secret',model:'jev-1.16.0'});expect(transport).not.toHaveBeenCalled();expect(await controller.decide(post,'p')).toMatchObject({model:'jev-1.16.0',scores:[.94],cached:false});expect(JSON.parse(transport.mock.calls[0][1].body).model).toBe('jev-1.16.0');
  expect((await controller.decide(post,'p')).cached).toBe(true);expect(transport).toHaveBeenCalledTimes(1);const writes=vi.spyOn(controller.store,'set'),again=new Controller(controller.store,transport,controller.permissions);await again.local();expect(writes).not.toHaveBeenCalled();
+});
+
+it('Geminiは許可後だけ送信し、同じ本文の結果を共有・再利用し、他接続先のキャッシュと分ける',async()=>{
+ const {controller,data,transport,permissions}=setup('gemini');permissions.contains.mockResolvedValue(false);
+ await expect(controller.decide(post,'p')).rejects.toMatchObject({kind:'permission'});expect(transport).not.toHaveBeenCalled();
+ expect(permissions.contains).toHaveBeenCalledWith({origins:['https://generativelanguage.googleapis.com/*']});permissions.contains.mockResolvedValue(true);await controller.verify();expect(data[LOCAL].connectionCheck.ok).toBe(true);transport.mockClear();
+ const a=controller.decide(post,'p'),b=controller.decide({...post,id:'456'},'p');const results=await Promise.all([a,b]);expect(results.every(r=>r.scores[0]===.94)).toBe(true);expect(transport).toHaveBeenCalledTimes(1);
+ const [url,options]=transport.mock.calls[0];expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/decisions');expect(options.headers).toEqual({'Content-Type':'application/json','x-goog-api-key':'gemini-secret'});
+ const body=JSON.parse(options.body);expect(body).toMatchObject({model:'gemini-decision-2',input:post.text,questions:{q0:{type:'noul',criteria:{true_description:expect.any(String),false_description:expect.any(String)}}}});expect(body).not.toHaveProperty('state');
+ expect((await controller.decide({...post,id:'789'},'p')).cached).toBe(true);expect(transport).toHaveBeenCalledTimes(1);
+ const state=await controller.state(true);if(!('local' in state))throw Error('admin');await controller.save(state.settings,{...state.local,provider:'jev'});await controller.decide(post,'p');expect(transport).toHaveBeenCalledTimes(2);expect(Object.keys(data[CACHE])).toHaveLength(2);expect(data[LOCAL].profiles.gemini.key).toBe('gemini-secret');
+});
+it('Geminiの安全性ブロックは非該当として保存せず、次のポストを判定できる',async()=>{
+ const {controller,data,transport}=setup('gemini');transport.mockResolvedValueOnce({status:400,text:JSON.stringify({error:{code:'safety',message:'private-payload'}})});
+ expect(await controller.decide(post,'p')).toMatchObject({skipped:'refusal',provider:'gemini',model:'gemini-decision-2'});expect(data[LOCAL].stopped).not.toBe(true);expect(Object.values(data[CACHE])[0]).not.toHaveProperty('scores');
+ expect(await controller.decide({...post,text:'別の本文'},'p')).toMatchObject({scores:[.94]});expect(transport).toHaveBeenCalledTimes(2);
 });

@@ -988,7 +988,7 @@
     "message": "X Post Filter Plus"
   },
   "extDescription": {
-    "message": "Unofficial filter for X (formerly Twitter) posts. Keywords, authors, and AI: Jev, OpenAI Decisions, Cloudflare Clef, SubQ Snap."
+    "message": "Unofficial X post filter. Keywords, authors, and AI: Jev, OpenAI Decisions, Cloudflare Clef, SubQ Snap, Gemini."
   },
   "actionTitle": {
     "message": "X Post Filter Plus settings"
@@ -1552,5 +1552,11 @@
   },
   "sharedDecisionPostWithoutLink": {
     "message": "without a permalink"
+  },
+  "geminiApiKey": {
+    "message": "Gemini API key"
+  },
+  "geminiKeyHint": {
+    "message": "Use a Gemini API key from Google AI Studio. With the free tier, submitted content may be used to improve Google services. "
   }
 }
