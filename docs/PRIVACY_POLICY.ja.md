@@ -8,7 +8,9 @@ Xのページで、表示されたポスト本文、表示枠の追跡に用い�
 
 AI判定を利用すると、ポスト本文と利用者が設定したAI判定条件を、選択した接続先へ送信します。本文に書かれている名前やURLなども本文の一部として送信されます。認証には、その接続先に登録したAPIキーまたはトークンを使います。
 
-接続先はTypeSafe AI（Jev）、OpenAI（Decisions）、Cloudflare（Clef / Clef 2 / Clef-flash）、Subquadratic（SubQ Snap）です。接続先の取り扱い・保存期間・料金は、それぞれの規約とプライバシーポリシーに従います。
+接続先はTypeSafe AI（Jev）、OpenAI（Decisions）、Cloudflare（Clef / Clef 2 / Clef-flash）、Subquadratic（SubQ Snap）、Google（Gemini Decisions）です。接続先の取り扱い・保存期間・料金は、それぞれの規約とプライバシーポリシーに従います。
+
+Geminiの無料枠では、送信内容がGoogleのサービス改善に利用される場合があります。料金区分による取り扱いの違いは[Googleの利用規約](https://aistudio.google.com/docs/terms)をご確認ください。
 
 開発者のサーバーや広告・解析サービスへの送信は行いません。
 
@@ -34,6 +36,7 @@ Console継続出力のON/OFFは、Xタブごとに`chrome.storage.session`へ保
 | `https://api.typesafe.ai/*`（任意） | 利用者が通信を許可した後、Jevへポスト本文・判定条件を送信し、判定結果を受け取るため。 |
 | `https://api.openai.com/*`（任意） | 利用者が通信を許可した後、OpenAI Decisionsへポスト本文・判定条件を送信し、判定結果を受け取るため。 |
 | `https://api.subq.ai/*`（オプション機能） | 利用者が通信を許可した後、SubQ Snapへポスト本文・判定条件を送信し、判定結果を受け取るため。 |
+| `https://generativelanguage.googleapis.com/*`（オプション機能） | 利用者が通信を許可した後、Gemini Decisionsへポスト本文・判定条件を送信し、判定結果を受け取るため。 |
 | `https://api.cloudflare.com/*`（任意） | 利用者が通信を許可した後、Cloudflare Clefへポスト本文・判定条件を送信し、判定結果を受け取るため。 |
 
 実行するJavaScriptは拡張のパッケージに同梱しています。AIの応答はJSONデータとして処理し、コードとして実行しません。
